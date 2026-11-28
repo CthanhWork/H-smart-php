@@ -59,14 +59,23 @@ class WalletVnPayController
     {
         $query = $request->query();
         $isSandbox = $deposits->sandboxAvailable();
-        if ($isSandbox && config('services.vnpay.sandbox_return_fallback')) {
-            // The same signature, merchant, reference and amount checks run here as in IPN.
+        if ($isSandbox) {
+            // Return and IPN share signature, merchant, reference, amount, expiry and idempotency checks.
             $deposits->processCallback($query);
         }
 
         $reference = trim((string) ($query['vnp_TxnRef'] ?? ''));
         $frontendUrl = (string) config('services.vnpay.wallet_result_url')
             ?: rtrim((string) config('services.vnpay.frontend_url', 'http://localhost:5174'), '/').'/me/wallet';
+        $frontendHost = strtolower((string) parse_url($frontendUrl, PHP_URL_HOST));
+        $ipnParts = parse_url((string) config('services.vnpay.ipn_url'));
+        if (in_array($frontendHost, ['localhost', '127.0.0.1', '::1'], true)
+            && is_array($ipnParts)
+            && in_array(strtolower((string) ($ipnParts['scheme'] ?? '')), ['http', 'https'], true)
+            && filled($ipnParts['host'] ?? null)) {
+            $port = isset($ipnParts['port']) ? ':'.$ipnParts['port'] : '';
+            $frontendUrl = strtolower($ipnParts['scheme']).'://'.$ipnParts['host'].$port.'/me/wallet';
+        }
 
         return redirect()->away($frontendUrl.(str_contains($frontendUrl, '?') ? '&' : '?').'depositRef='.rawurlencode($reference));
     }

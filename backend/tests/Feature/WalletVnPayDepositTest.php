@@ -142,12 +142,54 @@ class WalletVnPayDepositTest extends TestCase
 
     public function test_wallet_return_uses_frontend_route_when_result_url_is_blank(): void
     {
-        config(['services.vnpay.wallet_result_url' => '', 'services.vnpay.sandbox_return_fallback' => false]);
+        config([
+            'services.vnpay.wallet_result_url' => '',
+            'services.vnpay.ipn_url' => '',
+            'services.vnpay.sandbox_return_fallback' => false,
+        ]);
         $request = Request::create('/api/v1/payments/vnpay/wallet/return?vnp_TxnRef=HWSRETURNTEST', 'GET');
         $response = app(WalletVnPayController::class)
             ->return($request, app(WalletVnPayService::class));
 
         $this->assertSame('http://localhost:5174/me/wallet?depositRef=HWSRETURNTEST', $response->getTargetUrl());
+    }
+
+    public function test_wallet_return_and_result_use_configured_public_origin_when_local_urls_are_fallbacks(): void
+    {
+        config([
+            'services.vnpay.wallet_return_url' => '',
+            'services.vnpay.ipn_url' => 'https://shop.example.test/api/v1/payments/vnpay/ipn',
+            'services.vnpay.wallet_result_url' => 'http://localhost:5174/me/wallet',
+        ]);
+        $user = User::create(['username' => 'public_return_user', 'email' => 'public-return@example.test', 'password_hash' => 'unused']);
+        $created = app(WalletVnPayService::class)->create(
+            (int) $user->id,
+            100_000,
+            'public-return-idempotency-001',
+            Request::create('http://localhost:5174/api/v1/me/wallet/vnpay-deposits', 'POST'),
+        );
+        parse_str((string) parse_url($created['payment_url'], PHP_URL_QUERY), $gatewayParams);
+
+        $this->assertSame('https://shop.example.test/api/v1/payments/vnpay/wallet/return', $gatewayParams['vnp_ReturnUrl']);
+
+        $response = app(WalletVnPayController::class)->return(
+            Request::create('https://shop.example.test/api/v1/payments/vnpay/wallet/return?vnp_TxnRef=HWSRETURNTEST', 'GET'),
+            app(WalletVnPayService::class),
+        );
+        $this->assertSame('https://shop.example.test/me/wallet?depositRef=HWSRETURNTEST', $response->getTargetUrl());
+    }
+
+    public function test_signed_sandbox_return_credits_wallet_when_ipn_is_delayed(): void
+    {
+        config(['services.vnpay.sandbox_return_fallback' => false]);
+        $deposit = $this->deposit('HWS-RETURN-CREDIT');
+        $request = Request::create('/api/v1/payments/vnpay/wallet/return', 'GET', $this->signedCallback($deposit->reference, (int) $deposit->amount));
+
+        app(WalletVnPayController::class)->return($request, app(WalletVnPayService::class));
+
+        $this->assertSame('paid', $deposit->fresh()->status);
+        $this->assertSame(100_000, app(WalletLedger::class)->balance((int) $deposit->user_id)['available']);
+        $this->assertSame(1, DB::table('wallet_transactions')->where('reference', 'VNPAY_WALLET_'.$deposit->reference)->count());
     }
 
     private function deposit(string $reference = 'HWS-TEST-REFERENCE', ?string $status = null, $expiresAt = null): WalletVnPayDeposit

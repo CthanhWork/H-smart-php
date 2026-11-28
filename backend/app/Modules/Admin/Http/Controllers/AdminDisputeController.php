@@ -76,7 +76,7 @@ class AdminDisputeController
         $title = $data['resolution'] === 'refund_to_buyer_wallet' ? 'Đã ghi nhận hoàn tiền vào ví' : ($data['resolution'] === 'release_to_seller' ? 'Khiếu nại đã được xử lý' : 'Khiếu nại đang chờ đối soát');
         $body = match ($data['resolution']) {
             'refund_to_buyer_wallet' => 'Đơn #'.$order->id.' được hoàn vào số dư H-Smart theo lựa chọn đã đồng ý của người mua.',
-            'release_to_seller' => 'Đơn #'.$order->id.' đủ điều kiện ghi có tiền bán hàng vào số dư người bán.',
+            'release_to_seller' => 'Khiếu nại đơn #'.$order->id.' được giải quyết theo hướng người bán nhận tiền. Khoản tiền vẫn chờ quản trị viên xác nhận giải ngân riêng vào ví.',
             default => 'Đơn #'.$order->id.' đang được giữ nguyên trong khi chờ đối soát.',
         };
         $notifications->send($order->buyer, $request->user(), 'order_dispute_resolved', $title, $body, '/me/orders', ['order_id' => $order->id, 'dispute_id' => $dispute->id]);

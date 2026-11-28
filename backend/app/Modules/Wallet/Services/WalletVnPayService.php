@@ -62,8 +62,16 @@ class WalletVnPayService
             throw new ConflictHttpException('Yêu cầu nạp này không còn chờ thanh toán. Hãy tạo yêu cầu mới.');
         }
 
-        $returnUrl = (string) config('services.vnpay.wallet_return_url')
-            ?: rtrim(config('app.url'), '/').'/api/v1/payments/vnpay/wallet/return';
+        $returnUrl = trim((string) config('services.vnpay.wallet_return_url'));
+        if ($returnUrl === '') {
+            $ipnParts = parse_url((string) config('services.vnpay.ipn_url'));
+            if (is_array($ipnParts) && in_array(strtolower((string) ($ipnParts['scheme'] ?? '')), ['http', 'https'], true) && filled($ipnParts['host'] ?? null)) {
+                $port = isset($ipnParts['port']) ? ':'.$ipnParts['port'] : '';
+                $returnUrl = strtolower($ipnParts['scheme']).'://'.$ipnParts['host'].$port.'/api/v1/payments/vnpay/wallet/return';
+            } else {
+                $returnUrl = rtrim((string) config('app.url'), '/').'/api/v1/payments/vnpay/wallet/return';
+            }
+        }
         $paymentUrl = $this->vnpay->createGatewayUrl(
             (int) $deposit->amount,
             $deposit->reference,

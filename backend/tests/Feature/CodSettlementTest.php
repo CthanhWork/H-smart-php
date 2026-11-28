@@ -8,6 +8,7 @@ use App\Modules\Notification\Services\NotificationService;
 use App\Modules\Offer\Models\Offer;
 use App\Modules\Order\Actions\AdvanceOrderAction;
 use App\Modules\Order\Actions\CreateOrderAction;
+use App\Modules\Order\Http\Controllers\OrderController;
 use App\Modules\Order\Models\Order;
 use App\Modules\Product\Models\Product;
 use App\Modules\User\Models\User;
@@ -127,6 +128,27 @@ class CodSettlementTest extends TestCase
         $this->assertNotNull($order->fresh()->cod_collected_at);
         $this->assertSame('direct', $order->fresh()->cod_remaining_collection_type);
         $this->assertSame(40_000, app(WalletLedger::class)->balance((int) $seller->id)['pending_release']);
+    }
+
+    public function test_cod_receipt_endpoint_returns_success_and_records_notification(): void
+    {
+        [$order, , $seller] = $this->codOrder();
+        $buyer = User::findOrFail($order->buyer_id);
+        $request = Request::create('/api/v1/orders/'.$order->id.'/complete', 'POST');
+        $request->setUserResolver(fn () => $buyer);
+
+        $response = app(OrderController::class)->complete(
+            $request,
+            (int) $order->id,
+            app(AdvanceOrderAction::class),
+            app(NotificationService::class),
+        );
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(Order::STATUS_COMPLETED, $order->fresh()->status);
+        $this->assertNotNull($order->fresh()->buyer_confirmed_at);
+        $this->assertNull($order->fresh()->cod_collected_at);
+        $this->assertSame(1, DB::table('notifications')->where('recipient_id', $seller->id)->where('type', 'order_completed')->count());
     }
 
     public function test_buyer_confirmation_does_not_make_carrier_cod_eligible_before_48_hours(): void

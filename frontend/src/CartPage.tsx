@@ -65,7 +65,6 @@ export default function CartPage({ accessToken, navigate }: Props) {
         recipient_name: recipientValue, phone: phoneValue, address: addressValue, payment_method: paymentMethod, accept_policy: acceptedPolicy,
         expected_shipping_fee: quote.shipping_fee, expected_cod_deposit_percent: quote.cod_deposit_percent,
       }) })
-      await productRequest<null>(`me/cart/${item.id}`, accessToken, { method: 'DELETE' })
       setNotice(`Đã tạo đơn #${result.data.id}. Mỗi sản phẩm được thanh toán thành một đơn riêng.`)
       setIdempotencyKeys((current) => { const next = { ...current }; delete next[item.product.id]; return next })
       setItems((current) => current.filter((entry) => entry.id !== item.id))
