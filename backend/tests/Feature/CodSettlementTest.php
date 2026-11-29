@@ -171,6 +171,24 @@ class CodSettlementTest extends TestCase
         Carbon::setTestNow();
     }
 
+    public function test_overdue_cod_without_carrier_settlement_stays_on_hold_without_error(): void
+    {
+        [$order, , $seller] = $this->codOrder();
+        $order->update([
+            'status' => Order::STATUS_COMPLETED,
+            'release_eligible_at' => now()->subMinute(),
+            'payout_status' => 'awaiting_carrier_settlement',
+            'cod_remaining_collection_type' => 'carrier',
+        ]);
+
+        $this->assertSame(0, app(\App\Modules\Order\Actions\ReleaseEligibleOrderFundsAction::class)->execute(
+            app(WalletLedger::class), app(NotificationService::class),
+        ));
+        $this->assertSame('awaiting_carrier_settlement', $order->fresh()->payout_status);
+        $this->assertNull($order->fresh()->wallet_credited_at);
+        $this->assertSame(0, app(WalletLedger::class)->balance((int) $seller->id)['available']);
+    }
+
     public function test_order_creation_snapshots_commission_and_shipping_for_cod(): void
     {
         config(['services.marketplace.commission_rate' => 5, 'services.marketplace.shipping_fee' => 25000]);

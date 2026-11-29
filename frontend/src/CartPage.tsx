@@ -25,8 +25,8 @@ export default function CartPage({ accessToken, navigate }: Props) {
   const [quote, setQuote] = useState<CheckoutQuote | null>(null)
   const [idempotencyKeys, setIdempotencyKeys] = useState<Record<number, string>>({})
 
-  async function load() {
-    setLoading(true); setError('')
+  async function load(clearError = true) {
+    setLoading(true); if (clearError) setError('')
     try { setItems((await productRequest<CartEntry[]>('me/cart', accessToken)).data) }
     catch (cause) { setError((cause as Error).message) }
     finally { setLoading(false) }
@@ -42,6 +42,7 @@ export default function CartPage({ accessToken, navigate }: Props) {
 
   async function beginCheckout(item: CartEntry) {
     setBusyId(item.id); setError(''); setNotice('')
+    setQuote(null); setQuoteForProduct(null)
     try {
       const result = await productRequest<CheckoutQuote>(`orders/quote?product_id=${item.product.id}`, accessToken)
       setQuote(result.data); setQuoteForProduct(item.product.id)
@@ -69,7 +70,7 @@ export default function CartPage({ accessToken, navigate }: Props) {
       setIdempotencyKeys((current) => { const next = { ...current }; delete next[item.product.id]; return next })
       setItems((current) => current.filter((entry) => entry.id !== item.id))
       navigate('/me/orders')
-    } catch (cause) { setError((cause as Error).message); await load() }
+    } catch (cause) { setError((cause as Error).message); await load(false) }
     finally { setBusyId(null) }
   }
 

@@ -25,7 +25,7 @@ class ReleaseEligibleOrderFundsAction
                     return false;
                 }
                 if ($order->payment_method === 'cod' && $order->cod_remaining_collection_type !== 'direct' && ! $order->carrier_settled_at) {
-                    return null;
+                    return false;
                 }
                 if (! in_array($order->payout_status, ['eligible', 'awaiting_dispute_window', 'awaiting_carrier_settlement'], true)) {
                     return false;
