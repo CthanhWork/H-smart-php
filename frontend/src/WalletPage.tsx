@@ -68,7 +68,6 @@ export default function WalletPage({ accessToken, navigate }: Props) {
   return <main className="mx-auto max-w-frame px-4 py-8 sm:py-12">
     <button onClick={() => navigate('/')} className="mb-5 inline-flex items-center gap-2 text-sm text-black/55"><ArrowLeft size={16}/>Trang chủ</button>
     <div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#b53a20]">Tài khoản</p><h1 className="mt-2 flex items-center gap-2 text-3xl font-bold"><Wallet/>Ví của tôi</h1></div><Button variant="outline" onClick={() => void load()} disabled={loading}><RefreshCw size={15}/>Làm mới</Button></div>
-    <Alert className="mt-5">Các khoản nạp và thanh toán qua VNPay sử dụng môi trường Sandbox. Yêu cầu chi trả cho người bán được quản trị viên xử lý thủ công.</Alert>
     {depositResult && <Alert variant={depositResult.status === 'paid' ? 'success' : 'error'} className="mt-4"><span className="font-semibold">{depositStatus[depositResult.status] ?? 'Đang chờ quản trị viên kiểm tra'}</span> · {money(depositResult.amount)} · mã {depositResult.reference}{depositResult.resolution_note ? ` · ${depositResult.resolution_note}` : ''}</Alert>}
     {error && <Alert variant="error" className="mt-4">{error}</Alert>}{notice && <Alert variant="success" className="mt-4">{notice}</Alert>}
     {loading && !data ? <p className="py-12 text-sm text-black/50" role="status">Đang tải số dư…</p> : data && <>

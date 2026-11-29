@@ -51,9 +51,11 @@ class WalletVnPayDepositTest extends TestCase
         $callback = $this->signedCallback($deposit->reference, (int) $deposit->amount);
         $badSignature = $callback;
         $badSignature['vnp_SecureHash'] = str_repeat('0', 128);
+        $uppercaseSignature = $callback;
+        $uppercaseSignature['vnp_SecureHash'] = strtoupper($callback['vnp_SecureHash']);
 
         $this->assertSame('invalid', $service->processCallback($badSignature));
-        $this->assertSame('newly_paid', $service->processCallback($callback));
+        $this->assertSame('newly_paid', $service->processCallback($uppercaseSignature));
         $this->assertSame('success', $service->processCallback($callback));
         $this->assertSame('paid', $deposit->fresh()->status);
         $this->assertSame(1, DB::table('wallet_transactions')->where('reference', 'VNPAY_WALLET_'.$deposit->reference)->count());
@@ -192,6 +194,20 @@ class WalletVnPayDepositTest extends TestCase
         $this->assertSame(1, DB::table('wallet_transactions')->where('reference', 'VNPAY_WALLET_'.$deposit->reference)->count());
     }
 
+    public function test_signed_callback_with_conflicting_currency_is_rejected(): void
+    {
+        $deposit = $this->deposit();
+        $query = $this->signedCallback($deposit->reference, (int) $deposit->amount);
+        unset($query['vnp_SecureHash']);
+        $query['vnp_CurrCode'] = 'USD';
+        ksort($query);
+        $query['vnp_SecureHash'] = hash_hmac('sha512', http_build_query($query, '', '&', PHP_QUERY_RFC1738), 'test-secret');
+
+        $this->assertSame('invalid', app(WalletVnPayService::class)->processCallback($query));
+        $this->assertSame('pending', $deposit->fresh()->status);
+        $this->assertSame(0, WalletEntry::query()->count());
+    }
+
     private function deposit(string $reference = 'HWS-TEST-REFERENCE', ?string $status = null, $expiresAt = null): WalletVnPayDeposit
     {
         static $sequence = 0;
@@ -215,7 +231,6 @@ class WalletVnPayDepositTest extends TestCase
         $query = [
             'vnp_Amount' => (string) ($amount * 100),
             'vnp_BankCode' => 'TESTBANK',
-            'vnp_CurrCode' => 'VND',
             'vnp_ResponseCode' => '00',
             'vnp_TmnCode' => 'TESTTMN',
             'vnp_TransactionNo' => 'TXN-'.$reference,

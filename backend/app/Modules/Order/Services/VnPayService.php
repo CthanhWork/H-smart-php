@@ -130,7 +130,13 @@ class VnPayService
         ksort($params);
         $expectedHash = hash_hmac('sha512', $this->canonicalSignData($params), $hashSecret);
 
-        return hash_equals($expectedHash, $secureHash);
+        // Hexadecimal digests are case-insensitive. Keep the full HMAC check,
+        // but accept either valid hex casing used by gateway integrations.
+        if (! preg_match('/\A[0-9a-f]{128}\z/i', $secureHash)) {
+            return false;
+        }
+
+        return hash_equals(strtolower($expectedHash), strtolower($secureHash));
     }
 
     /** VNPAY v2.1.0 signs URL-encoded keys and values, matching the gateway query string. */
