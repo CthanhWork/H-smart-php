@@ -41,6 +41,7 @@ class AdminDisputeLifecycleTest extends TestCase
     public function test_admin_release_resolution_is_logged_notified_and_releases_once(): void
     {
         [$admin, $buyer, $seller, $order, $dispute] = $this->fixture();
+        $order->update(['delivered_at' => now()->subHours(50), 'release_eligible_at' => now()->subHours(2)]);
         app(WalletLedger::class)->bookOrderEscrow($order, 'vnpay_mock');
         $request = Request::create('/api/v1/admin/disputes/'.$dispute->id.'/resolve', 'POST', [
             'resolution' => 'release_to_seller', 'note' => 'Đã xác minh giao hàng và bằng chứng.',
@@ -64,6 +65,24 @@ class AdminDisputeLifecycleTest extends TestCase
         $this->assertSame(0, app(WalletLedger::class)->balance((int) $seller->id)['available']);
         $this->assertSame(98_000, app(WalletLedger::class)->balance((int) $seller->id)['pending_release']);
         $this->assertSame('eligible', $order->fresh()->payout_status);
+    }
+
+    public function test_dispute_resolution_does_not_shorten_the_48_hour_release_deadline(): void
+    {
+        [$admin, , , $order, $dispute] = $this->fixture();
+        $deadline = now()->addHours(20)->startOfSecond();
+        $order->update(['release_eligible_at' => $deadline, 'payout_status' => 'held']);
+        $request = Request::create('/api/v1/admin/disputes/'.$dispute->id.'/resolve', 'POST', [
+            'resolution' => 'release_to_seller', 'note' => 'Đơn đủ điều kiện nhận tiền sau hạn đã chụp.',
+        ]);
+        $request->setUserResolver(fn () => $admin);
+
+        app(AdminDisputeController::class)->resolve(
+            $request, $dispute->id, app(WalletLedger::class), app(AdminAuditLogger::class), app(NotificationService::class),
+        );
+
+        $this->assertSame($deadline->toDateTimeString(), $order->fresh()->release_eligible_at->toDateTimeString());
+        $this->assertSame('awaiting_dispute_window', $order->fresh()->payout_status);
     }
 
     public function test_unpaid_dispute_cannot_be_resolved_to_release(): void
@@ -129,6 +148,45 @@ class AdminDisputeLifecycleTest extends TestCase
             $this->fail('Repeated admin release succeeded.');
         } catch (ConflictHttpException) {
             $this->assertSame(98_000, $ledger->balance((int) $seller->id)['available']);
+        }
+    }
+
+    public function test_admin_cannot_release_an_order_already_refunded_to_buyer(): void
+    {
+        [$admin, $buyer, $seller, $order, $dispute] = $this->fixture();
+        $order->update(['payout_status' => 'refunded_to_wallet', 'release_eligible_at' => now()->subDay()]);
+        $ledger = app(WalletLedger::class);
+        $ledger->bookOrderEscrow($order, 'vnpay_mock');
+        $ledger->refundOrderToBuyerWallet($order, (int) $admin->id, 'Đã chấp thuận hoàn cho người mua.');
+        $request = Request::create('/api/v1/admin/orders/'.$order->id.'/release-to-wallet', 'POST', ['note' => 'Thử giải ngân sau khi hoàn tiền.']);
+        $request->setUserResolver(fn () => $admin);
+
+        try {
+            app(AdminOrderController::class)->release($request, (int) $order->id, $ledger, app(AdminAuditLogger::class));
+            $this->fail('A refunded order must not be released to the seller.');
+        } catch (ConflictHttpException) {
+            $this->assertSame('refunded_to_wallet', $order->fresh()->payout_status);
+            $this->assertSame(0, $ledger->balance((int) $seller->id)['pending_release']);
+            $this->assertSame(0, $ledger->balance((int) $seller->id)['available']);
+            $this->assertSame(0, DB::table('wallet_transactions')->where('reference', 'ORDER_RELEASE_'.$order->id)->count());
+        }
+    }
+
+    public function test_buyer_cannot_open_dispute_after_release_deadline(): void
+    {
+        [, $buyer, , $order] = $this->fixture();
+        $order->update(['release_eligible_at' => now()->subSecond(), 'payout_status' => 'eligible']);
+        $request = Request::create('/api/v1/orders/'.$order->id.'/disputes', 'POST', [
+            'reason' => 'Yêu cầu sau hạn', 'details' => 'Thử mở khiếu nại sau thời điểm hết hạn 48 giờ.',
+        ]);
+        $request->setUserResolver(fn () => $buyer);
+
+        try {
+            app(OrderDisputeController::class)->store($request, (int) $order->id, app(NotificationService::class));
+            $this->fail('A dispute must not open after the release deadline.');
+        } catch (ConflictHttpException) {
+            $this->assertSame(1, OrderDispute::where('order_id', $order->id)->count());
+            $this->assertSame('eligible', $order->fresh()->payout_status);
         }
     }
 

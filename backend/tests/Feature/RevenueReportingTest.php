@@ -52,6 +52,7 @@ class RevenueReportingTest extends TestCase
         ]);
         $this->platformEntry(null, 'listing_fee', 5_000, 'product', (int) $product->id);
         $this->platformEntry(null, 'product_promotion', 15_000, 'product', (int) $product->id);
+        $this->platformEntry(null, 'qa_fixture_correction', -500, 'product', (int) $product->id);
         $sellerRequest = Request::create('/api/v1/me/wallet/revenue', 'GET', ['period' => 'this_month']);
         $sellerRequest->setUserResolver(fn () => $seller);
         $sellerReport = app(SellerRevenueController::class)($sellerRequest, app(RevenuePeriod::class))->getData(true)['data'];
@@ -72,7 +73,8 @@ class RevenueReportingTest extends TestCase
         $this->assertSame(5_000, $adminReport['metrics']['listing_fee_revenue']);
         $this->assertSame(15_000, $adminReport['metrics']['promotion_revenue']);
         $this->assertSame(-2_000, $adminReport['metrics']['revenue_reversals']);
-        $this->assertSame(20_000, $adminReport['metrics']['net_platform_revenue']);
+        $this->assertSame(19_500, $adminReport['metrics']['net_platform_revenue']);
+        $this->assertSame(19_500, array_sum(array_column($adminReport['series'], 'net')));
         $this->assertStringContainsString('Sandbox', $adminReport['mode']);
     }
 

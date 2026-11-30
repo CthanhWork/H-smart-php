@@ -18,7 +18,7 @@ class AdminOrderController extends Controller
         $data = $request->validate(['note' => ['required', 'string', 'min:5', 'max:1000']]);
         $order = DB::transaction(function () use ($request, $id, $ledger, $audit, $data): Order {
             $order = Order::lockForUpdate()->findOrFail($id);
-            if ($order->payment_status !== 'paid' || $order->payout_status === 'credited_to_wallet' || $order->seller_paid_at) throw new ConflictHttpException('Đơn chưa đủ điều kiện hoặc đã giải ngân.');
+            if ($order->payment_status !== 'paid' || in_array($order->payout_status, ['credited_to_wallet', 'refunded_to_wallet'], true) || $order->seller_paid_at) throw new ConflictHttpException('Đơn chưa đủ điều kiện, đã hoàn tiền hoặc đã giải ngân.');
             if (! $order->release_eligible_at || $order->release_eligible_at->isFuture()) throw new ConflictHttpException('Đơn chưa hết thời hạn chờ 48 giờ.');
             if ($order->disputes()->whereIn('status', ['open', 'reconciliation_pending'])->exists() || $order->payout_status === 'held') throw new ConflictHttpException('Đơn đang có khiếu nại hoặc lệnh giữ tiền.');
             if ($order->payment_method === 'cod' && $order->cod_remaining_collection_type !== 'direct' && ! $order->carrier_settled_at) throw new ConflictHttpException('Đơn COD chưa được đối soát.');

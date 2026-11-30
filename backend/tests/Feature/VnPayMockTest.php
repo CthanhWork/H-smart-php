@@ -86,6 +86,15 @@ class VnPayMockTest extends TestCase
         $this->assertSame('paid', $order->refresh()->status);
     }
 
+    public function test_mock_checkout_shows_cod_deposit_instead_of_full_order_total(): void
+    {
+        [$order, , $request] = $this->checkout(false);
+        $order->update(['payment_method' => 'cod', 'cod_deposit_amount' => 25000, 'payment_amount' => 25000]);
+        $url = app(VnPayService::class)->createPaymentUrl($order, $request);
+
+        $this->get($url)->assertOk()->assertSee('Tiền cọc mô phỏng')->assertSee('25.000 đ')->assertDontSee('150.000 đ');
+    }
+
     public function test_failure_cancel_and_retry_invalidate_the_old_attempt(): void
     {
         [$order, $product, $request, $url] = $this->checkout();

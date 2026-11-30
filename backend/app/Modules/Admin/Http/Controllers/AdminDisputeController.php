@@ -48,10 +48,14 @@ class AdminDisputeController
             } elseif ($data['resolution'] === 'release_to_seller') {
                 if ($order->payment_status !== 'paid') throw new ConflictHttpException('Chưa xác nhận đã thu đủ tiền cho đơn.');
                 if ($order->payment_method === 'cod' && $order->cod_remaining_collection_type !== 'direct' && ! $order->carrier_settled_at) throw new ConflictHttpException('Đơn COD chưa được đơn vị giao nhận đối soát tiền về.');
+                $releaseEligibleAt = $order->release_eligible_at
+                    ?? $order->delivered_at?->copy()->addHours(48)
+                    ?? now()->addHours(48);
                 $dispute->update(['status' => 'resolved', 'resolution' => 'release_to_seller', 'resolution_note' => $data['note'], 'resolved_by' => $request->user()->id, 'resolved_at' => now()]);
                 $order->update([
                     'status' => Order::STATUS_COMPLETED, 'completed_at' => $order->completed_at ?? now(),
-                    'delivered_at' => $order->delivered_at ?? now(), 'release_eligible_at' => now(), 'payout_status' => 'eligible',
+                    'delivered_at' => $order->delivered_at ?? now(), 'release_eligible_at' => $releaseEligibleAt,
+                    'payout_status' => $releaseEligibleAt->isFuture() ? 'awaiting_dispute_window' : 'eligible',
                 ]);
             } else {
                 if (! $dispute->buyer_wallet_refund_consent_at) throw new ConflictHttpException('Người mua chưa đồng ý nhận khoản hoàn vào số dư H-Smart.');

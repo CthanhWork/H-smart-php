@@ -150,6 +150,24 @@ class WalletLedger
     {
         $codGross = (int) $order->cod_deposit_amount > 0 ? (int) $order->cod_deposit_amount : (int) $order->product_amount;
         $amount = max(0, ($order->payment_method === 'cod' ? $codGross : (int) $order->product_amount) - (int) $order->platform_fee);
+        $escrowReference = $order->payment_method === 'cod' && (int) $order->cod_deposit_amount > 0
+            ? 'ORDER_COD_DEPOSIT_'.$order->id
+            : 'ORDER_ESCROW_'.$order->id;
+        $escrow = WalletTransaction::query()->with('entries')->where('reference', $escrowReference)
+            ->where('source_type', 'order')->where('source_id', $order->id)->where('status', 'posted')->first();
+        $escrowAmount = (int) ($escrow?->entries
+            ->where('user_id', (int) $order->seller_id)
+            ->where('account_code', 'pending_release')->sum('amount') ?? 0);
+        if (! $escrow || $escrowAmount !== $amount) {
+            throw new ConflictHttpException('Không tìm thấy đủ tiền ký quỹ thuộc riêng đơn này để giải ngân.');
+        }
+
+        $refundReference = $order->payment_method === 'cod' && (int) $order->cod_deposit_amount > 0
+            ? 'ORDER_COD_DEPOSIT_REFUND_'.$order->id
+            : 'ORDER_REFUND_WALLET_'.$order->id;
+        if (WalletTransaction::query()->where('reference', $refundReference)->where('status', 'posted')->exists()) {
+            throw new ConflictHttpException('Đơn này đã được hoàn tiền; không thể giải ngân.');
+        }
 
         return $this->post((int) $order->seller_id, 'ORDER_RELEASE_'.$order->id, 'order_proceeds_released', [
             ['user_id' => (int) $order->seller_id, 'account_code' => 'pending_release', 'amount' => -$amount],

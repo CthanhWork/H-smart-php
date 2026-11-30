@@ -45,7 +45,9 @@ class OrderDisputeController
             if (! in_array($order->status, [Order::STATUS_SHIPPING, Order::STATUS_COMPLETED], true)
                 || $order->payment_status !== 'paid'
                 || $order->payout_status === 'credited_to_wallet'
-                || $order->seller_paid_at !== null) {
+                || $order->seller_paid_at !== null
+                || ($order->release_eligible_at && ! $order->release_eligible_at->isFuture())
+                || $order->payout_status === 'eligible') {
                 throw new ConflictHttpException('Đơn chưa đủ điều kiện mở khiếu nại hoặc tiền đã được giải ngân.');
             }
             if ($order->disputes()->whereIn('status', ['open', 'reconciliation_pending'])->exists()) {

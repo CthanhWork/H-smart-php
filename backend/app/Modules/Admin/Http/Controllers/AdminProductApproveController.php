@@ -5,7 +5,10 @@ namespace App\Modules\Admin\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Product\Actions\ApproveProductAction;
 use App\Modules\Product\Models\Product;
+use App\Modules\Admin\Services\AdminAuditLogger;
+use App\Modules\Notification\Services\NotificationService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class AdminProductApproveController extends Controller
 {
@@ -13,7 +16,7 @@ class AdminProductApproveController extends Controller
         private readonly ApproveProductAction $approveProductAction
     ) {}
 
-    public function __invoke(int $productId): JsonResponse
+    public function __invoke(Request $request, int $productId, AdminAuditLogger $audit, NotificationService $notifications): JsonResponse
     {
         $product = Product::find($productId);
 
@@ -28,6 +31,10 @@ class AdminProductApproveController extends Controller
 
         try {
             $product = $this->approveProductAction->execute($product);
+            $audit->record($request->user(), 'product_approved', 'product', $product->id, 'Duyệt sản phẩm: '.$product->title, ['status' => $product->status, 'publication_fee' => $product->publication?->fee_amount]);
+            $notifications->send($product->seller, $request->user(), 'product_approved', 'Tin đăng đã được duyệt', $product->status === Product::STATUS_PENDING_LISTING_PAYMENT
+                ? 'Tin “'.$product->title.'” đã được duyệt. Hãy thanh toán phí đăng trước khi tin được hiển thị.'
+                : 'Tin “'.$product->title.'” đã được duyệt và đang hiển thị.', '/me/products', ['product_id' => $product->id, 'status' => $product->status]);
 
             return response()->json([
                 'success' => true,

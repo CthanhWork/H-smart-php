@@ -101,7 +101,7 @@ class CreateListedOrderAction
         abort_unless($existing->buyer_id === $buyerId && $existing->product_id === $productId, 404);
         $samePayload = (int) $existing->product_amount === $expectedPrice
             && $existing->payment_method === $paymentMethod
-            && $existing->shipping_address_snapshot === $address;
+            && $this->canonicalize($existing->shipping_address_snapshot ?? []) === $this->canonicalize($address);
         if ($expectedPricing !== []) {
             $samePayload = $samePayload
                 && (int) $existing->shipping_fee === (int) ($expectedPricing['shipping_fee'] ?? -1)
@@ -116,5 +116,15 @@ class CreateListedOrderAction
         }
 
         return $existing->load(['product.images', 'buyer', 'seller', 'statusHistory']);
+    }
+
+    private function canonicalize(array $value): array
+    {
+        foreach ($value as &$item) {
+            if (is_array($item)) $item = $this->canonicalize($item);
+        }
+        unset($item);
+        if (! array_is_list($value)) ksort($value);
+        return $value;
     }
 }
