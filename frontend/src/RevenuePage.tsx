@@ -66,7 +66,7 @@ export default function RevenuePage({ accessToken, admin = false, navigate }: Pr
   const detailNames: Record<string, string> = {
     order: 'Đơn hàng', order_proceeds_released: 'Giải ngân vào ví', order_refund_to_wallet: 'Hoàn tiền cho người mua',
     cod_deposit_refunded: 'Hoàn cọc COD', order_escrow_received: 'Thanh toán đơn', cod_deposit_received: 'Nhận tiền cọc COD',
-    listing_fee: 'Phí đăng tin', product_promotion: 'Gói ưu tiên tin', vnpay_sandbox_deposit: 'Nạp ví qua VNPay Sandbox',
+    listing_fee: 'Phí đăng tin', product_promotion: 'Gói ưu tiên tin', vnpay_sandbox_deposit: 'Nạp ví qua VNPay',
     withdrawal_hold: 'Yêu cầu rút tiền', withdrawal_cancelled: 'Hủy yêu cầu rút tiền', withdrawal_rejected: 'Yêu cầu rút bị từ chối',
     withdrawal_failed: 'Yêu cầu rút thất bại', withdrawal_paid_manual: 'Chi trả cho người bán',
   }
@@ -82,7 +82,7 @@ export default function RevenuePage({ accessToken, admin = false, navigate }: Pr
 
   return <main className="mx-auto w-full max-w-6xl space-y-5 p-4 sm:p-6">
     <header className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">{admin ? 'Quản trị tài chính' : 'Khu vực người bán'}</p><h1 className="mt-1 text-2xl font-bold">{admin ? 'Doanh thu sàn' : 'Doanh thu bán hàng'}</h1><p className="mt-1 text-sm text-slate-600">Mốc thời gian theo Asia/Ho_Chi_Minh. Nạp/rút ví không phải doanh thu bán hàng.</p></div><Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}><RefreshCw size={15} />Làm mới</Button></header>
-    {admin && <Alert className="border-blue-200 bg-blue-50 text-blue-900">{report?.mode ?? 'Báo cáo từ sổ giao dịch H-Smart; thanh toán VNPay sử dụng Sandbox.'}</Alert>}
+    {admin && <Alert className="border-blue-200 bg-blue-50 text-blue-900">{report?.mode ?? 'Báo cáo từ sổ giao dịch H-Smart; thanh toán VNPay được đối soát qua máy chủ.'}</Alert>}
     <section className="flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 bg-white p-4">
       <div className="flex flex-wrap gap-2"><Button size="sm" variant={preset === 'this_month' ? 'default' : 'outline'} onClick={() => changePeriod('this_month')}>Tháng này</Button><Button size="sm" variant={preset === 'last_month' ? 'default' : 'outline'} onClick={() => changePeriod('last_month')}>Tháng trước</Button><Button size="sm" variant={preset === 'custom' ? 'default' : 'outline'} onClick={() => changePeriod('custom')}>Khoảng ngày</Button></div>
       {preset === 'custom' && <><label className="text-xs text-slate-600">Từ<input className="mt-1 block rounded-lg border border-slate-300 px-3 py-2 text-sm" type="date" value={from} onChange={(event) => { setPage(1); setFrom(event.target.value) }} /></label><label className="text-xs text-slate-600">Đến<input className="mt-1 block rounded-lg border border-slate-300 px-3 py-2 text-sm" type="date" value={to} onChange={(event) => { setPage(1); setTo(event.target.value) }} /></label></>}

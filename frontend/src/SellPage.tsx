@@ -98,6 +98,7 @@ export default function SellPage({ accessToken, userId, userEmail, onBack, editI
   const [price, setPrice] = useState('')
   const [categoryId, setCategoryId] = useState('')
   const [categories, setCategories] = useState<Array<{ id: number; name: string }>>([])
+  const [editCategory, setEditCategory] = useState<{ id: number; name: string } | null>(null)
   const [condition, setCondition] = useState('good')
   const [negotiable, setNegotiable] = useState(false)
   const [minPrice, setMinPrice] = useState('')
@@ -190,6 +191,7 @@ export default function SellPage({ accessToken, userId, userEmail, onBack, editI
         if (data.seller_id !== userId) { setError('Bạn không có quyền chỉnh sửa tin đăng này.'); setEditReady(true); return }
         setTitle(data.title); setDescription(data.description); setPrice(String(data.price))
         setCategoryId(String(data.category_id ?? data.category?.id ?? ''))
+        setEditCategory(data.category ? { id: data.category.id, name: data.category.name } : null)
         setCondition(data.condition); setExistingImages(data.images); setRemovedIds([])
         setNegotiable(data.negotiable); setMinPrice(data.min_price ? String(data.min_price) : '')
         setEditReady(true)
@@ -341,7 +343,7 @@ export default function SellPage({ accessToken, userId, userEmail, onBack, editI
   const previewCard = <div className="overflow-hidden rounded-2xl border border-black/10 bg-white shadow-sm">
     <div className="border-b border-black/10 p-4"><p className="text-xs font-semibold uppercase tracking-wider text-black/50">Xem trước tin đăng</p></div>
     {previewUrl ? <img src={previewUrl} alt="Ảnh xem trước sản phẩm" width={640} height={480} className="aspect-[4/3] w-full bg-[#f1f0ed] object-cover" /> : <div className="grid aspect-[4/3] place-items-center bg-[#f1f0ed] text-center text-sm text-black/45">Chưa có ảnh</div>}
-    <div className="p-4"><p className="min-h-6 text-lg font-semibold leading-snug">{title || 'Tên sản phẩm'}</p><p className="mt-2 text-2xl font-bold">{price ? `${new Intl.NumberFormat('vi-VN').format(Number(price))} ₫` : 'Giá bán'}</p><div className="mt-3 flex flex-wrap gap-2"><span className="rounded-full bg-[#f1f0ed] px-3 py-1 text-xs">{categoryName}</span><span className="rounded-full bg-[#f1f0ed] px-3 py-1 text-xs">{conditionName[condition] ?? 'Tình trạng'}</span>{negotiable && <span className="rounded-full bg-[#f1f0ed] px-3 py-1 text-xs">Có thể thương lượng</span>}</div>{description && <p className="mt-4 line-clamp-4 whitespace-pre-line text-sm leading-6 text-black/60">{description}</p>}</div>
+    <div className="p-4">{title ? <p className="min-h-6 break-words text-lg font-semibold leading-snug">{title}</p> : <p className="min-h-6 text-sm text-black/40">Tên sản phẩm sẽ hiển thị tại đây</p>}{price ? <p className="mt-2 text-2xl font-bold">{new Intl.NumberFormat('vi-VN').format(Number(price))} ₫</p> : <p className="mt-2 text-sm text-black/40">Giá bán sẽ hiển thị tại đây</p>}<div className="mt-3 flex flex-wrap gap-2">{categoryId && <span className="rounded-full bg-[#f1f0ed] px-3 py-1 text-xs">{categoryName}</span>}{condition && <span className="rounded-full bg-[#f1f0ed] px-3 py-1 text-xs">{conditionName[condition]}</span>}{negotiable && <span className="rounded-full bg-[#f1f0ed] px-3 py-1 text-xs">Có thể thương lượng</span>}</div>{description && <p className="mt-4 line-clamp-4 whitespace-pre-line break-words text-sm leading-6 text-black/60">{description}</p>}</div>
   </div>
 
   return (
@@ -450,6 +452,7 @@ export default function SellPage({ accessToken, userId, userEmail, onBack, editI
                   className="w-full rounded-full border border-black/20 px-5 py-3 text-sm outline-none focus-visible:border-black focus-visible:ring-2 focus-visible:ring-black/20 bg-white"
                 >
                   <option value="" disabled>Chọn danh mục</option>
+                  {editCategory && !categories.some((category) => category.id === editCategory.id) && <option value={editCategory.id}>{editCategory.name} (danh mục cũ)</option>}
                   {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
                 {errors.category_id && <p id="sell-category-error" className="mt-1 text-xs text-[#b42318]">{errors.category_id[0]}</p>}

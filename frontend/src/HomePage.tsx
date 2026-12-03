@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowRight, BookOpen, Camera, ChevronLeft, ChevronRight, GraduationCap, Shirt, ShoppingBag, Sofa, Smartphone } from 'lucide-react'
+import { ArrowRight, BedDouble, ChevronLeft, ChevronRight, CookingPot, Fan, Refrigerator, ShoppingBag, Sofa } from 'lucide-react'
 import type { Category, Product, ProductPage } from './productApi'
 import { productRequest } from './productApi'
 import ProductCard from './components/ProductCard'
@@ -8,23 +8,23 @@ type HomePageProps = { isAuthenticated: boolean; accessToken: string; navigate: 
 type Slide = { title: string; subtitle: string; image: string; action: string }
 
 const slides: Slide[] = [
-  { title: 'Đồ tốt, giá vừa túi tiền', subtitle: 'Tìm sách, thiết bị học tập và đồ dùng đã qua sử dụng từ cộng đồng sinh viên.', image: 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1500&q=85', action: 'Khám phá sản phẩm' },
-  { title: 'Góc học tập sẵn sàng', subtitle: 'Laptop, điện thoại, sách và phụ kiện cho một học kỳ mới.', image: 'https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1500&q=85', action: 'Tìm đồ học tập' },
-  { title: 'Cho món đồ thêm vòng đời', subtitle: 'Đăng bán món đồ bạn không còn dùng và tìm người cần đến nó.', image: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=1500&q=85', action: 'Đăng bán ngay' },
+  { title: 'Đồ gia dụng, giá hợp lý', subtitle: 'Tìm quạt, nồi cơm điện và vật dụng gia đình đã qua sử dụng.', image: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=1500&q=85', action: 'Khám phá sản phẩm' },
+  { title: 'Sắm tiện nghi cho căn phòng', subtitle: 'Bàn ghế, tủ lạnh mini và đồ dùng phù hợp không gian sống nhỏ.', image: 'https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1500&q=85', action: 'Tìm đồ gia dụng' },
+  { title: 'Trao vòng đời mới cho đồ dùng', subtitle: 'Đăng bán món đồ gia dụng bạn không còn sử dụng.', image: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=1500&q=85', action: 'Đăng bán ngay' },
 ]
 
 const sideBanners = [
-  { image: 'https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=700&q=80', label: 'Sách và giáo trình' },
-  { image: 'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=700&q=80', label: 'Thiết bị học tập' },
+  { image: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=700&q=80', label: 'Đồ nhà bếp' },
+  { image: 'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=700&q=80', label: 'Bàn ghế và nội thất' },
 ]
 
 const categoryIcons: Record<string, typeof ShoppingBag> = {
-  'dien-tu': Smartphone,
-  'sach-va-giao-trinh': BookOpen,
-  'do-dung-hoc-tap': GraduationCap,
-  'thoi-trang': Shirt,
-  'do-gia-dung': Sofa,
-  khac: Camera,
+  'do-nha-bep': CookingPot,
+  'do-dien-gia-dung': Fan,
+  'noi-that': Sofa,
+  'tu-lanh': Refrigerator,
+  'giuong-ngu': BedDouble,
+  'do-gia-dung': CookingPot,
 }
 
 export default function HomePage({ isAuthenticated, accessToken, navigate }: HomePageProps) {
@@ -76,14 +76,14 @@ export default function HomePage({ isAuthenticated, accessToken, navigate }: Hom
       <section className="grid gap-1 md:grid-cols-[minmax(0,2fr)_minmax(220px,1fr)]" aria-label="Gợi ý mua sắm">
         <div className="relative min-h-[190px] overflow-hidden rounded-2xl bg-[#50433b] sm:min-h-[270px]">
           {slides.map((item, index) => <button key={item.title} type="button" aria-label={item.action} onClick={() => navigate(index === 2 ? isAuthenticated ? '/sell' : '/register' : '/products')} className={`absolute inset-0 h-full w-full text-left transition-opacity duration-500 motion-reduce:transition-none ${index === slide ? 'z-[1] opacity-100' : 'pointer-events-none opacity-0'}`} style={{ backgroundImage: `linear-gradient(90deg, rgba(0,0,0,.72) 0%, rgba(0,0,0,.32) 55%, rgba(0,0,0,.05) 100%), url("${item.image}")`, backgroundPosition: 'center', backgroundSize: 'cover' }}>
-            <span className="absolute bottom-8 left-5 max-w-[470px] text-white sm:bottom-10 sm:left-9"><span className="inline-flex bg-[#ee4d2d] px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide">H-Smart · Chợ sinh viên</span><span className="mt-3 block text-2xl font-extrabold leading-tight sm:text-4xl">{item.title}</span><span className="mt-2 block max-w-md text-sm leading-6 text-white/90 sm:text-base">{item.subtitle}</span><span className="mt-4 inline-flex items-center gap-2 text-sm font-bold">{item.action}<ArrowRight size={16} /></span></span>
+            <span className="absolute bottom-8 left-5 max-w-[470px] text-white sm:bottom-10 sm:left-9"><span className="inline-flex bg-[#ee4d2d] px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide">H-Smart · Đồ gia dụng cũ</span><span className="mt-3 block text-2xl font-extrabold leading-tight sm:text-4xl">{item.title}</span><span className="mt-2 block max-w-md text-sm leading-6 text-white/90 sm:text-base">{item.subtitle}</span><span className="mt-4 inline-flex items-center gap-2 text-sm font-bold">{item.action}<ArrowRight size={16} /></span></span>
           </button>)}
           <button type="button" aria-label="Banner trước" onClick={() => moveSlide(slide - 1)} className="absolute left-0 top-1/2 z-[2] grid h-10 w-8 -translate-y-1/2 place-items-center bg-white/80 text-[#444] hover:bg-white"><ChevronLeft size={20} /></button>
           <button type="button" aria-label="Banner tiếp theo" onClick={() => moveSlide(slide + 1)} className="absolute right-0 top-1/2 z-[2] grid h-10 w-8 -translate-y-1/2 place-items-center bg-white/80 text-[#444] hover:bg-white"><ChevronRight size={20} /></button>
           <div className="absolute bottom-3 right-4 z-[2] flex gap-1.5">{slides.map((item, index) => <button key={item.title} type="button" aria-label={`Chọn banner ${index + 1}`} onClick={() => moveSlide(index)} className={`h-2 rounded-full transition-all ${index === slide ? 'w-5 bg-white' : 'w-2 bg-white/60'}`} />)}</div>
         </div>
         <div className="hidden grid-cols-2 gap-1 md:grid md:grid-cols-1 md:grid-rows-2">
-          {sideBanners.map((banner, index) => <button key={banner.label} type="button" onClick={() => { const category = index === 0 ? categories.find((item) => item.slug === 'sach-va-giao-trinh') : categories.find((item) => item.slug === 'do-dung-hoc-tap'); if (category) openCategory(category.id); else navigate('/products') }} className="group relative min-h-[100px] overflow-hidden bg-[#d9d2ca] text-left sm:min-h-[130px] md:min-h-0">
+          {sideBanners.map((banner) => <button key={banner.label} type="button" onClick={() => { const slug = banner.label === 'Đồ nhà bếp' ? 'do-nha-bep' : 'noi-that'; const category = categories.find((item) => item.slug === slug); if (category) openCategory(category.id); else navigate('/products') }} className="group relative min-h-[100px] overflow-hidden bg-[#d9d2ca] text-left sm:min-h-[130px] md:min-h-0">
             <img src={banner.image} alt="" className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105" />
             <span className="absolute inset-0 bg-gradient-to-r from-black/60 to-transparent" /><span className="absolute bottom-3 left-3 max-w-[80%] text-sm font-bold text-white sm:bottom-4 sm:left-4 sm:text-lg">{banner.label}</span>
           </button>)}
@@ -101,11 +101,6 @@ export default function HomePage({ isAuthenticated, accessToken, navigate }: Hom
           })}
           {categories.length === 0 && !loading && <p className="col-span-full py-5 text-center text-sm text-black/50">Chưa có danh mục sản phẩm.</p>}
         </div>
-      </section>
-
-      <section className="mt-3 hidden flex-wrap items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-[#ff6a35] to-[#f23d29] px-5 py-4 text-white sm:flex sm:px-8">
-        <div><h2 className="mt-1 text-lg font-extrabold sm:text-2xl"></h2></div>
-        <button type="button" onClick={() => navigate(isAuthenticated ? '/sell' : '/register')} className="inline-flex items-center gap-2 bg-white px-4 py-2.5 text-sm font-bold text-[#df482c] transition hover:bg-[#fff3ed]">{isAuthenticated ? 'Đăng bán sản phẩm' : 'Tham gia ngay'}<ArrowRight size={16} /></button>
       </section>
 
       <section className="mt-3">

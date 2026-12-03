@@ -137,7 +137,7 @@ const Navbar = ({ user, navigate, onLogout, onAuth, currentPath, accessToken }: 
     <nav className="sticky top-0 z-30 border-b border-black/10 bg-white shadow-[0_3px_16px_rgba(25,25,25,0.05)]">
       <div className="bg-[#e65332] text-white">
         <div className="mx-auto flex h-8 max-w-frame items-center justify-between px-4 text-[11px] sm:text-xs xl:px-0">
-          <p className="hidden sm:block">Chợ đồ cũ dành riêng cho cộng đồng sinh viên</p>
+          <p className="hidden sm:block">Nền tảng giao dịch đồ gia dụng cũ H-Smart</p>
 
           <div className="flex items-center gap-2 sm:gap-3">
             {user && <span className="max-w-[150px] truncate">Xin chào, {user.full_name || user.email}</span>}
