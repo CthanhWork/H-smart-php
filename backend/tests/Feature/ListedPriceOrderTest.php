@@ -76,6 +76,25 @@ class ListedPriceOrderTest extends TestCase
         $this->assertSame($address, $order->shipping_address_snapshot);
     }
 
+    public function test_idempotent_replay_ignores_json_object_key_order(): void
+    {
+        $buyer = User::create(['username' => 'buyer', 'email' => 'buyer@example.test', 'password_hash' => 'unused']);
+        $seller = User::create(['username' => 'seller', 'email' => 'seller@example.test', 'password_hash' => 'unused']);
+        $product = Product::create(['seller_id' => $seller->id, 'title' => 'Bàn học', 'price' => 100_000, 'condition' => 'good', 'status' => 'active']);
+        $action = app(CreateListedOrderAction::class);
+        $action->execute($buyer->id, $product->id, 100_000, 'checkout-key-order-independent', [
+            'recipient_name' => 'Buyer', 'phone' => '0900000000', 'address' => 'Test',
+        ], 'vnpay');
+
+        $retry = $action->execute($buyer->id, $product->id, 100_000, 'checkout-key-order-independent', [
+            'phone' => '0900000000', 'address' => 'Test', 'recipient_name' => 'Buyer',
+        ], 'vnpay');
+
+        $this->assertSame(1, Order::where('idempotency_key', 'checkout-key-order-independent')->count());
+        $this->assertSame('reserved', $product->fresh()->status);
+        $this->assertSame(100_000, $retry->product_amount);
+    }
+
     public function test_changed_price_and_self_purchase_are_rejected(): void
     {
         $buyer = User::create(['username' => 'buyer', 'email' => 'buyer@example.test', 'password_hash' => 'unused']);

@@ -7,6 +7,7 @@ use App\Modules\Wallet\Models\WalletVnPayDeposit;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
@@ -17,8 +18,7 @@ class WalletVnPayService
 
     public function sandboxAvailable(): bool
     {
-        return config('services.vnpay.mode') === 'gateway'
-            && parse_url((string) config('services.vnpay.payment_url'), PHP_URL_HOST) === 'sandbox.vnpayment.vn'
+        return $this->vnpay->isSandboxGateway()
             && filled(config('services.vnpay.tmn_code'))
             && filled(config('services.vnpay.hash_secret'));
     }
@@ -26,7 +26,7 @@ class WalletVnPayService
     public function create(int $userId, int $amount, string $idempotencyKey, Request $request): array
     {
         if (! $this->sandboxAvailable()) {
-            throw new ServiceUnavailableHttpException(null, 'Nạp ví VNPay Sandbox chưa được cấu hình. Ví mô phỏng vẫn dùng riêng cho QA local.');
+            throw new ServiceUnavailableHttpException(null, 'Nạp ví VNPay Sandbox chưa được cấu hình. Vui lòng liên hệ quản trị viên.');
         }
 
         try {
@@ -63,8 +63,16 @@ class WalletVnPayService
             throw new ConflictHttpException('Yêu cầu nạp này không còn chờ thanh toán. Hãy tạo yêu cầu mới.');
         }
 
-        $returnUrl = (string) config('services.vnpay.wallet_return_url')
-            ?: rtrim(config('app.url'), '/').'/api/v1/payments/vnpay/wallet/return';
+        $returnUrl = trim((string) config('services.vnpay.wallet_return_url'));
+        if ($returnUrl === '') {
+            $ipnParts = parse_url((string) config('services.vnpay.ipn_url'));
+            if (is_array($ipnParts) && in_array(strtolower((string) ($ipnParts['scheme'] ?? '')), ['http', 'https'], true) && filled($ipnParts['host'] ?? null)) {
+                $port = isset($ipnParts['port']) ? ':'.$ipnParts['port'] : '';
+                $returnUrl = strtolower($ipnParts['scheme']).'://'.$ipnParts['host'].$port.'/api/v1/payments/vnpay/wallet/return';
+            } else {
+                $returnUrl = rtrim((string) config('app.url'), '/').'/api/v1/payments/vnpay/wallet/return';
+            }
+        }
         $paymentUrl = $this->vnpay->createGatewayUrl(
             (int) $deposit->amount,
             $deposit->reference,
@@ -80,22 +88,32 @@ class WalletVnPayService
     /** @return 'newly_paid'|'success'|'failed'|'cancelled'|'late'|'amount_mismatch'|'invalid' */
     public function processCallback(array $query): string
     {
-        if (! str_starts_with((string) ($query['vnp_TxnRef'] ?? ''), 'HWS')) {
-            return 'invalid';
+        if (! $this->vnpay->isSandboxGateway()) {
+            return $this->rejectCallback('gateway_not_sandbox');
         }
 
-        if (! $this->vnpay->verify($query) || ($query['vnp_TmnCode'] ?? null) !== config('services.vnpay.tmn_code')) {
-            return 'invalid';
+        if (! str_starts_with((string) ($query['vnp_TxnRef'] ?? ''), 'HWS')) {
+            return $this->rejectCallback('invalid_reference_prefix');
+        }
+
+        if (! $this->vnpay->verify($query)) {
+            return $this->rejectCallback('invalid_signature');
+        }
+
+        if (($query['vnp_TmnCode'] ?? null) !== config('services.vnpay.tmn_code')) {
+            return $this->rejectCallback('merchant_mismatch');
         }
 
         return DB::transaction(function () use ($query): string {
             $deposit = WalletVnPayDeposit::where('reference', (string) ($query['vnp_TxnRef'] ?? ''))->lockForUpdate()->first();
             if (! $deposit || $deposit->provider !== 'vnpay' || $deposit->mode !== 'sandbox') {
-                return 'invalid';
+                return $this->rejectCallback('deposit_not_found_or_not_sandbox');
             }
 
-            if (($query['vnp_CurrCode'] ?? null) !== 'VND') {
-                return 'invalid';
+            // VNPay 2.1.0 returns the signed amount without a currency field.
+            // Checkout is VND-only; reject a conflicting currency if supplied.
+            if (array_key_exists('vnp_CurrCode', $query) && $query['vnp_CurrCode'] !== 'VND') {
+                return $this->rejectCallback('currency_mismatch');
             }
 
             if ($deposit->status === 'paid') {
@@ -142,7 +160,7 @@ class WalletVnPayService
             }
 
             if ($deposit->status !== 'pending') {
-                return 'invalid';
+                return $this->rejectCallback('deposit_not_pending');
             }
 
             $transaction = $this->ledger->post((int) $deposit->user_id, 'VNPAY_WALLET_'.$deposit->reference, 'vnpay_sandbox_deposit', [
@@ -157,6 +175,15 @@ class WalletVnPayService
 
             return 'newly_paid';
         }, 3);
+    }
+
+    private function rejectCallback(string $reason): string
+    {
+        // Keep callback diagnostics useful without logging signed query values,
+        // account/card details, or the signature itself.
+        Log::warning('VNPay wallet callback rejected', ['reason' => $reason]);
+
+        return 'invalid';
     }
 
     public function expirePending(): int

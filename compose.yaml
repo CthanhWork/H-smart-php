@@ -6,8 +6,6 @@ services:
       OPENAI_BASE_URL: ${AI_BASE_URL:-https://generativelanguage.googleapis.com/v1beta/openai}
       OPENAI_API_KEY: ${AI_API_KEY:-}
       OPENAI_CHAT_MODEL: ${AI_CHAT_MODEL:-gemini-2.5-flash}
-    volumes:
-      - ./docs/assistant/approved:/knowledge:ro
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "python", "-c", "import json,urllib.request; d=json.load(urllib.request.urlopen('http://127.0.0.1:8000/health',timeout=3)); assert d.get('status') == 'healthy' and d.get('model_loaded')"]
@@ -25,7 +23,7 @@ services:
       MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?Run docker-start.ps1 to create the local database password}
     volumes:
       - mysql_data:/var/lib/mysql
-      - ./database/hsmart-demo.sql:/docker-entrypoint-initdb.d/01-hsmart-demo.sql:ro
+      - ./database/hsmart-initial.sql:/docker-entrypoint-initdb.d/01-hsmart-initial.sql:ro
     command: --default-authentication-plugin=mysql_native_password
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "hsmart", "-p${DB_PASSWORD}"]
@@ -66,7 +64,7 @@ services:
       APP_ENV: local
       APP_DEBUG: ${APP_DEBUG:-false}
       APP_URL: ${APP_URL:-http://localhost:8001}
-      VNPAY_MODE: ${VNPAY_MODE:-mock}
+      VNPAY_MODE: ${VNPAY_MODE:-gateway}
       VNPAY_TMN_CODE: ${VNPAY_TMN_CODE:-}
       VNPAY_HASH_SECRET: ${VNPAY_HASH_SECRET:-}
       VNPAY_PAY_URL: ${VNPAY_PAY_URL:-https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
@@ -74,8 +72,8 @@ services:
       VNPAY_RETURN_URL: ${VNPAY_RETURN_URL:-}
       VNPAY_IPN_URL: ${VNPAY_IPN_URL:-}
       VNPAY_WALLET_RETURN_URL: ${VNPAY_WALLET_RETURN_URL:-}
-      VNPAY_WALLET_RESULT_URL: ${VNPAY_WALLET_RESULT_URL:-}
-      VNPAY_RESULT_REDIRECT_URL: ${VNPAY_RESULT_REDIRECT_URL:-}
+      VNPAY_WALLET_RESULT_URL: ${VNPAY_WALLET_RESULT_URL:-http://localhost:5174/me/wallet}
+      VNPAY_RESULT_REDIRECT_URL: ${VNPAY_RESULT_REDIRECT_URL:-http://localhost:5174/payment-result}
       VNPAY_SANDBOX_RETURN_FALLBACK: ${VNPAY_SANDBOX_RETURN_FALLBACK:-false}
       DB_CONNECTION: mysql
       DB_HOST: db
@@ -95,10 +93,7 @@ services:
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5174}
       INITIAL_ADMIN_EMAIL: ${INITIAL_ADMIN_EMAIL:-admin@hsmart.local}
       INITIAL_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD:-}
-      SEED_COMMERCE_DEMO: ${SEED_COMMERCE_DEMO:-false}
-      DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:-}
       AI_SERVICE_URL: http://ai:8000
-      WALLET_SIMULATION_ENABLED: ${WALLET_SIMULATION_ENABLED:-true}
     volumes:
       - backend_config:/run/hsmart
       - backend_storage:/var/www/html/storage
@@ -137,14 +132,11 @@ services:
     build:
       context: ./frontend
       target: low-memory
-      args:
-        VITE_DEMO_MAILBOX_URL: ${VITE_DEMO_MAILBOX_URL:-http://localhost:8026}
     depends_on:
       backend:
         condition: service_healthy
     environment:
       VITE_API_PROXY_TARGET: http://backend:8000
-      VITE_DEMO_MAILBOX_URL: http://localhost:8026
     ports:
       - "${FRONTEND_PORT:-127.0.0.1:5174}:5173"
     healthcheck:

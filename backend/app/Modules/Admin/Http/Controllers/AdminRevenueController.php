@@ -25,7 +25,7 @@ class AdminRevenueController
         $listing = $sumTypes(['listing_fee']);
         $promotions = $sumTypes(['product_promotion']);
         $refundReversals = $sumTypes(self::REFUND_TYPES);
-        $net = $commission + $listing + $promotions + $refundReversals;
+        $net = (int) (clone $platformEvents)->sum('e.amount');
 
         $paidOrders = DB::table('orders')->where('payment_status', 'paid')->whereNotNull('payment_paid_at')
             ->where('payment_paid_at', '>=', $range['from_utc'])->where('payment_paid_at', '<', $range['to_utc_exclusive']);
@@ -49,7 +49,8 @@ class AdminRevenueController
         foreach ($eventRows as $row) {
             $bucket = (string) $row->period;
             $type = (string) $row->type;
-            $bucketValues[$bucket] ??= ['commission' => 0, 'listing_fees' => 0, 'promotions' => 0, 'refunds' => 0];
+            $bucketValues[$bucket] ??= ['commission' => 0, 'listing_fees' => 0, 'promotions' => 0, 'refunds' => 0, 'net' => 0];
+            $bucketValues[$bucket]['net'] += (int) $row->amount;
             if (in_array($type, self::COMMISSION_TYPES, true)) $bucketValues[$bucket]['commission'] += (int) $row->amount;
             elseif ($type === 'listing_fee') $bucketValues[$bucket]['listing_fees'] += (int) $row->amount;
             elseif ($type === 'product_promotion') $bucketValues[$bucket]['promotions'] += (int) $row->amount;
@@ -61,7 +62,7 @@ class AdminRevenueController
             $point['listing_fees'] = $bucketValues[$point['period']]['listing_fees'] ?? 0;
             $point['promotions'] = $bucketValues[$point['period']]['promotions'] ?? 0;
             $point['refunds'] = $bucketValues[$point['period']]['refunds'] ?? 0;
-            $point['net'] = $point['commission'] + $point['listing_fees'] + $point['promotions'] + $point['refunds'];
+            $point['net'] = $bucketValues[$point['period']]['net'] ?? 0;
         }
         unset($point);
 
@@ -72,7 +73,7 @@ class AdminRevenueController
 
         return response()->json(['status' => 'success', 'message' => 'Báo cáo tài chính quản trị.', 'data' => [
             'period' => ['preset' => $range['period'], 'from' => $range['from'], 'to' => $range['to'], 'timezone' => $range['timezone'], 'grain' => $range['grain']],
-            'mode' => 'Sandbox/mô phỏng; không phải doanh thu tiền thật đã đối soát với ngân hàng.',
+            'mode' => 'Báo cáo từ sổ giao dịch H-Smart; thanh toán VNPay sử dụng Sandbox.',
             'metrics' => [
                 'paid_goods_value' => $goodsValue,
                 'paid_orders' => $paidOrderCount,

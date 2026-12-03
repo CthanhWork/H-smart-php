@@ -15,13 +15,9 @@ class HideProductAction
         }
 
         return DB::transaction(function () use ($product, $reason) {
-            $product->lockForUpdate()->find($product->id);
-            $product->status = Product::STATUS_HIDDEN;
-            $product->save();
-
-            // TODO: Store hide_reason in admin_actions table when implemented
-
-            return $product;
+            $locked = Product::lockForUpdate()->findOrFail($product->id);
+            $locked->update(['status' => Product::STATUS_HIDDEN, 'hide_reason' => $reason]);
+            return $locked;
         });
     }
 }

@@ -9,8 +9,6 @@ services:
       OPENAI_BASE_URL: ${AI_BASE_URL:-https://generativelanguage.googleapis.com/v1beta/openai}
       OPENAI_API_KEY: ${AI_API_KEY:-}
       OPENAI_CHAT_MODEL: ${AI_CHAT_MODEL:-gemini-2.5-flash}
-    volumes:
-      - ./docs/assistant/approved:/knowledge:ro
     restart: unless-stopped
     networks:
       - hsmart-network
@@ -132,7 +130,6 @@ services:
         condition: service_healthy
     environment:
       VITE_API_PROXY_TARGET: http://backend:8000
-      # Remove VITE_DEMO_MAILBOX_URL in production
     ports:
       - "${FRONTEND_PORT:-127.0.0.1:5173}:5173"
     healthcheck:

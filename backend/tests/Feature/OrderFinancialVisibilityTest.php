@@ -50,6 +50,18 @@ class OrderFinancialVisibilityTest extends TestCase
         $this->assertSame(2_000, $adminBuyerOrder['seller_financials']['platform_fee']);
     }
 
+    public function test_buyer_receipt_control_is_hidden_for_refunded_orders(): void
+    {
+        $buyer = $this->user('receipt-buyer');
+        $seller = $this->user('receipt-seller');
+        $order = $this->order($buyer, $seller);
+        $order->update(['status' => 'shipping', 'payout_status' => 'refunded_to_wallet']);
+
+        $resource = $this->serialize($order, $buyer);
+
+        $this->assertFalse($resource['can_confirm_receipt']);
+    }
+
     private function serialize(Order $order, User $viewer): array
     {
         $request = Request::create('/api/v1/orders/'.$order->id);

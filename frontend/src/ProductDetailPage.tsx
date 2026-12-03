@@ -177,7 +177,7 @@ export default function ProductDetailPage({ accessToken, userId, navigate, isAdm
         </div>
 
         <div className="min-w-0 py-1 sm:px-1">
-          <div className="flex flex-wrap items-center gap-2"><span className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold ${isActive ? 'bg-[#fff3ed] text-[#d94322]' : 'bg-black/[0.06] text-[#555]'}`}>{isActive && <BadgeCheck size={14} />}{statusLabel[product.status] ?? product.status}</span><span className="inline-flex items-center gap-1 text-xs text-[#777]"></span></div>
+          <div className="flex flex-wrap items-center gap-2"><span className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold ${isActive ? 'bg-[#fff3ed] text-[#d94322]' : 'bg-black/[0.06] text-[#555]'}`}>{isActive && <BadgeCheck size={14} />}{statusLabel[product.status] ?? 'Đang được kiểm tra'}</span><span className="inline-flex items-center gap-1 text-xs text-[#777]"></span></div>
           <h1 className="mt-3 text-xl font-semibold leading-snug text-[#222] sm:text-2xl">{product.title}</h1>
           {product.promotion && <p className={`mt-3 inline-flex rounded-full px-3 py-1.5 text-xs font-semibold ${product.promotion.package_type === 'vip' ? 'bg-amber-100 text-amber-900' : 'bg-sky-100 text-sky-900'}`}>{product.promotion.package_type === 'vip' ? 'Tin VIP · ưu tiên luân phiên trên trang chủ và danh mục' : 'Đang đẩy · ưu tiên luân phiên trong danh mục'} · đến {new Date(product.promotion.expires_at).toLocaleDateString('vi-VN')}</p>}
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#777] sm:text-sm">
@@ -214,7 +214,7 @@ export default function ProductDetailPage({ accessToken, userId, navigate, isAdm
           </dl>
 
           {!isOwner && <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
-            <section className="border border-[#eee] bg-white p-4"><h2 className="flex items-center gap-2 text-sm font-semibold"><Truck size={17} className="text-[#ee4d2d]" />Giao nhận</h2><ul className="mt-3 grid gap-2 text-xs leading-5 text-[#666]"><li>Thống nhất cách giao và phí vận chuyển với người bán trước khi tạo đơn. H-Smart chưa tự tính phí giao hàng.</li><li>Người bán cập nhật đơn vị vận chuyển và mã vận đơn sau khi gửi hàng.</li></ul></section>
+            <section className="border border-[#eee] bg-white p-4"><h2 className="flex items-center gap-2 text-sm font-semibold"><Truck size={17} className="text-[#ee4d2d]" />Giao nhận</h2><ul className="mt-3 grid gap-2 text-xs leading-5 text-[#666]"><li>Phí giao hàng được tính và hiển thị trước khi bạn xác nhận tạo đơn.</li><li>Người bán cập nhật đơn vị vận chuyển và mã vận đơn sau khi gửi hàng.</li></ul></section>
             <section className="border border-[#eee] bg-white p-4"><h2 className="flex items-center gap-2 text-sm font-semibold"><ShieldCheck size={17} className="text-emerald-700" />Giao dịch an toàn</h2><ul className="mt-3 grid gap-2 text-xs leading-5 text-[#666]"><li>Kiểm tra ảnh và tình trạng; hỏi thêm về khuyết điểm trước khi thống nhất.</li><li>Giữ trao đổi trên H-Smart và chỉ thanh toán từ trang đơn hàng.</li><li>Không gửi mật khẩu, mã OTP hoặc thông tin thẻ cho người bán.</li></ul></section>
           </div>}
 
@@ -247,7 +247,7 @@ export default function ProductDetailPage({ accessToken, userId, navigate, isAdm
       </div>
     </div>
     {!isOwner && isActive && !isAdmin && <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 flex items-center gap-2 border-t border-black/10 bg-white/95 px-3 pt-3 shadow-[0_-6px_24px_rgba(0,0,0,.08)] backdrop-blur lg:hidden" style={{ paddingBottom: '0.75rem' }} aria-label="Hành động sản phẩm">
-      <div className="mr-auto min-w-0"><span className="block text-[10px] text-black/50">Giá bán</span><strong className="block truncate text-base text-[#d94322]">{formatPrice(priceValue)}</strong></div>
+      <div className="mr-auto min-w-0"><span className="block text-[10px] text-black/50">Giá bán</span><strong className="block whitespace-nowrap text-sm text-[#d94322] sm:text-base">{formatPrice(priceValue)}</strong></div>
       <button type="button" onClick={() => void addToCart(true)} disabled={busy} aria-label="Mua theo giá niêm yết" className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-[#ee4d2d] bg-white px-2.5 text-[11px] font-semibold text-[#d94322] disabled:opacity-60"><ShoppingBag size={15}/>Mua ngay</button>
       {canOffer && <button type="button" onClick={() => document.getElementById('offer-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' })} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[#ee4d2d] bg-white px-3 text-xs font-semibold text-[#d94322]"><Percent size={15} />Trả giá</button>}
       <button type="button" onClick={contactSeller} disabled={busy} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#ee4d2d] px-3 text-xs font-semibold text-white disabled:opacity-60"><MessageCircle size={16} />{busy ? 'Đang mở…' : 'Nhắn người bán'}</button>

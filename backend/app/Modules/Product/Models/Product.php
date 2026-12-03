@@ -27,7 +27,7 @@ class Product extends Model
 
     protected $fillable = [
         'seller_id', 'category_id', 'title', 'description', 'price', 'condition',
-        'negotiable', 'min_price', 'status', 'province', 'district',
+        'negotiable', 'min_price', 'status', 'hide_reason', 'province', 'district',
     ];
 
     protected function casts(): array

@@ -30,6 +30,7 @@ class ProductResource extends JsonResource
             'negotiable' => (bool) $this->negotiable,
             'min_price' => $this->min_price,
             'status' => $this->status,
+            'hide_reason' => $this->when($request->user() && ($request->user()->role === 'admin' || (int) $request->user()->id === (int) $this->seller_id), $this->hide_reason),
             'publication' => $this->whenLoaded('publication', fn () => $this->publication ? [
                 'status' => $this->publication->status,
                 'month_key' => $this->publication->month_key,

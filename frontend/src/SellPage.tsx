@@ -118,6 +118,7 @@ export default function SellPage({ accessToken, userId, userEmail, onBack, editI
   const [draftCompleted, setDraftCompleted] = useState(false)
   const [draftSaveState, setDraftSaveState] = useState<'saving' | 'saved' | 'error'>('saving')
   const [listingQuote, setListingQuote] = useState<ListingQuote | null>(null)
+  const [editReady, setEditReady] = useState(!editId)
   const draftKey = userId === null ? '' : `sell:v2:${userId}:${encodeURIComponent(userEmail?.trim().toLowerCase() || `id:${userId}`)}`
 
   useEffect(() => {
@@ -186,14 +187,16 @@ export default function SellPage({ accessToken, userId, userEmail, onBack, editI
     productRequest<Product>(`products/${editId}`, accessToken)
       .then(({ data }) => {
         if (cancelled) return
+        if (data.seller_id !== userId) { setError('Bạn không có quyền chỉnh sửa tin đăng này.'); setEditReady(true); return }
         setTitle(data.title); setDescription(data.description); setPrice(String(data.price))
         setCategoryId(String(data.category_id ?? data.category?.id ?? ''))
         setCondition(data.condition); setExistingImages(data.images); setRemovedIds([])
         setNegotiable(data.negotiable); setMinPrice(data.min_price ? String(data.min_price) : '')
+        setEditReady(true)
       })
-      .catch((cause: Error) => { if (!cancelled) setError(cause.message) })
+      .catch((cause: Error) => { if (!cancelled) { setError(cause.message); setEditReady(true) } })
     return () => { cancelled = true }
-  }, [accessToken, editId])
+  }, [accessToken, editId, userId])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -328,6 +331,9 @@ export default function SellPage({ accessToken, userId, userEmail, onBack, editI
     )
   }
 
+  if (editId && !editReady) return <main className="mx-auto max-w-frame px-4 py-16 text-center" role="status">Đang kiểm tra quyền chỉnh sửa…</main>
+  if (editId && error === 'Bạn không có quyền chỉnh sửa tin đăng này.') return <main className="mx-auto max-w-frame px-4 py-16 text-center"><p role="alert">{error}</p><button type="button" onClick={onBack} className="mt-4 underline">Quay lại</button></main>
+
   const categoryName = categories.find((item) => String(item.id) === categoryId)?.name ?? 'Chưa chọn danh mục'
   const conditionName: Record<string, string> = { new: 'Mới', like_new: 'Như mới', good: 'Còn tốt', fair: 'Đã qua sử dụng' }
   const previewUrl = imagePreviews[0] ?? existingImages.find((image) => !removedIds.includes(image.id))?.url
@@ -411,7 +417,7 @@ export default function SellPage({ accessToken, userId, userEmail, onBack, editI
             </div>
 
             <div className="mt-5">
-              <label htmlFor="sell-description" className="block text-sm font-medium mb-1.5">Mô tả / thông tin thêm</label>
+              <label htmlFor="sell-description" className="block text-sm font-medium mb-1.5">Mô tả / thông tin thêm · bắt buộc</label>
               <textarea
                 id="sell-description"
                 name="description"
