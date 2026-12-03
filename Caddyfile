@@ -5,6 +5,10 @@
 		reverse_proxy backend:8000
 	}
 
+	handle /storage/* {
+		reverse_proxy backend:8000
+	}
+
 	handle /up {
 		reverse_proxy backend:8000
 	}

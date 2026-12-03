@@ -57,6 +57,7 @@ services:
       # Application
       APP_NAME: H-Smart
       APP_ENV: production
+      DEMO_HOUSEHOLD_CATALOG_ENABLED: ${DEMO_HOUSEHOLD_CATALOG_ENABLED:-false}
       APP_DEBUG: "false"
       APP_URL: ${APP_URL:-http://localhost:8000}
       VNPAY_MODE: gateway

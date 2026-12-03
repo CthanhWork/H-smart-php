@@ -48,6 +48,10 @@ class DatabaseSeeder extends Seeder
             }
         }
 
-        $this->call(InitialProductSeeder::class);
+        if (filter_var(env('DEMO_HOUSEHOLD_CATALOG_ENABLED', false), FILTER_VALIDATE_BOOL) && ! app()->environment('production')) {
+            $this->call(DemoUsedHouseholdCatalogSeeder::class);
+        } else {
+            $this->call(InitialProductSeeder::class);
+        }
     }
 }

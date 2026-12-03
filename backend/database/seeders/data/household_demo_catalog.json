@@ -1,0 +1,462 @@
+{
+  "schema_version": 1,
+  "disclaimer": "DỮ LIỆU MINH HỌA: sản phẩm, tình trạng, giá và người bán là dữ liệu demo. Ảnh được lấy từ kho ảnh mở và chỉ mang tính minh họa, không mô tả chính xác món hàng được rao bán.",
+  "categories": [
+    {
+      "slug": "do-cu-quat-dien",
+      "name": "Quạt điện",
+      "query": "old electric fan",
+      "keywords": [
+        "fan",
+        "ventilator"
+      ],
+      "models": [
+        "Quạt đứng Panasonic",
+        "Quạt bàn Senko",
+        "Quạt lửng Mitsubishi",
+        "Quạt treo tường Asia",
+        "Quạt hộp Toshiba"
+      ],
+      "min_price": 120000,
+      "max_price": 850000,
+      "search_queries": [
+        "old electric fan",
+        "electric fan",
+        "table fan",
+        "floor fan",
+        "box fan"
+      ]
+    },
+    {
+      "slug": "do-cu-noi-com-dien",
+      "name": "Nồi cơm điện",
+      "query": "rice cooker",
+      "keywords": [
+        "rice cooker",
+        "ricecooker"
+      ],
+      "models": [
+        "Nồi cơm điện Sharp",
+        "Nồi cơm điện Toshiba",
+        "Nồi cơm điện Panasonic",
+        "Nồi cơm điện Sunhouse",
+        "Nồi cơm điện Cuckoo"
+      ],
+      "min_price": 180000,
+      "max_price": 1250000
+    },
+    {
+      "slug": "do-cu-tu-lanh",
+      "name": "Tủ lạnh",
+      "query": "refrigerator appliance",
+      "keywords": [
+        "refrigerator",
+        "fridge"
+      ],
+      "models": [
+        "Tủ lạnh Aqua",
+        "Tủ lạnh Panasonic",
+        "Tủ lạnh Samsung",
+        "Tủ lạnh Toshiba",
+        "Tủ lạnh mini Midea"
+      ],
+      "min_price": 950000,
+      "max_price": 6500000,
+      "search_queries": [
+        "refrigerator",
+        "fridge",
+        "old refrigerator",
+        "vintage refrigerator",
+        "refrigerator appliance"
+      ]
+    },
+    {
+      "slug": "do-cu-may-giat",
+      "name": "Máy giặt",
+      "query": "washing machine appliance",
+      "keywords": [
+        "washing machine",
+        "washingmachine",
+        "washer"
+      ],
+      "models": [
+        "Máy giặt cửa trên LG",
+        "Máy giặt Electrolux",
+        "Máy giặt Toshiba",
+        "Máy giặt Panasonic",
+        "Máy giặt mini Sanyo"
+      ],
+      "min_price": 1200000,
+      "max_price": 6200000
+    },
+    {
+      "slug": "do-cu-may-hut-bui",
+      "name": "Máy hút bụi",
+      "query": "vacuum cleaner",
+      "keywords": [
+        "vacuum cleaner",
+        "vacuum"
+      ],
+      "models": [
+        "Máy hút bụi Electrolux",
+        "Máy hút bụi Panasonic",
+        "Máy hút bụi cầm tay Deerma",
+        "Máy hút bụi Hitachi",
+        "Máy hút bụi mini Xiaomi"
+      ],
+      "min_price": 250000,
+      "max_price": 2200000
+    },
+    {
+      "slug": "do-cu-lo-vi-song",
+      "name": "Lò vi sóng",
+      "query": "microwave oven appliance",
+      "keywords": [
+        "microwave",
+        "microwave oven"
+      ],
+      "models": [
+        "Lò vi sóng Sharp",
+        "Lò vi sóng Electrolux",
+        "Lò vi sóng Panasonic",
+        "Lò vi sóng Toshiba",
+        "Lò vi sóng Samsung"
+      ],
+      "min_price": 450000,
+      "max_price": 2600000,
+      "search_queries": [
+        "microwave oven",
+        "microwave appliance"
+      ]
+    },
+    {
+      "slug": "do-cu-may-xay-sinh-to",
+      "name": "Máy xay sinh tố",
+      "query": "blender appliance",
+      "keywords": [
+        "blender",
+        "food processor"
+      ],
+      "models": [
+        "Máy xay Philips",
+        "Máy xay Panasonic",
+        "Máy xay Sunhouse",
+        "Máy xay cầm tay Braun",
+        "Máy xay đa năng Toshiba"
+      ],
+      "min_price": 150000,
+      "max_price": 1150000
+    },
+    {
+      "slug": "do-cu-am-sieu-toc",
+      "name": "Ấm siêu tốc",
+      "query": "electric kettle",
+      "keywords": [
+        "kettle",
+        "electric kettle"
+      ],
+      "models": [
+        "Ấm siêu tốc Lock&Lock",
+        "Ấm siêu tốc Sunhouse",
+        "Ấm inox Philips",
+        "Ấm siêu tốc Panasonic",
+        "Ấm siêu tốc Sharp"
+      ],
+      "min_price": 90000,
+      "max_price": 650000,
+      "search_queries": [
+        "electric kettle",
+        "tea kettle electric"
+      ]
+    },
+    {
+      "slug": "do-cu-bep-gas-bep-dien",
+      "name": "Bếp gas và bếp điện",
+      "query": "gas stove cooktop",
+      "keywords": [
+        "stove",
+        "cooktop",
+        "burner",
+        "gas cooker"
+      ],
+      "models": [
+        "Bếp gas đôi Rinnai",
+        "Bếp từ đơn Kangaroo",
+        "Bếp hồng ngoại Sanaky",
+        "Bếp gas mini Namilux",
+        "Bếp điện từ Sunhouse"
+      ],
+      "min_price": 250000,
+      "max_price": 2100000,
+      "search_queries": [
+        "gas stove",
+        "gas cooker",
+        "cooktop",
+        "stove burner"
+      ]
+    },
+    {
+      "slug": "do-cu-ban-ghe-an",
+      "name": "Bàn ghế ăn",
+      "query": "dining table chairs",
+      "keywords": [
+        "dining table",
+        "dining chair",
+        "dining room table"
+      ],
+      "models": [
+        "Bộ bàn ăn gỗ 4 ghế",
+        "Bàn ăn mặt kính",
+        "Bộ bàn ăn nhỏ 2 ghế",
+        "Bàn ăn gấp gọn",
+        "Bàn ăn gỗ cao su"
+      ],
+      "min_price": 450000,
+      "max_price": 4200000,
+      "search_queries": [
+        "dining table chairs",
+        "dining table",
+        "dining chair"
+      ]
+    },
+    {
+      "slug": "do-cu-ban-hoc",
+      "name": "Bàn học và bàn làm việc",
+      "query": "study desk writing desk",
+      "keywords": [
+        "desk",
+        "writing desk",
+        "study table"
+      ],
+      "models": [
+        "Bàn học gỗ công nghiệp",
+        "Bàn làm việc chữ L",
+        "Bàn học có ngăn kéo",
+        "Bàn gấp chân sắt",
+        "Bàn máy tính cũ"
+      ],
+      "min_price": 250000,
+      "max_price": 2200000
+    },
+    {
+      "slug": "do-cu-tu-quan-ao",
+      "name": "Tủ quần áo",
+      "query": "wardrobe closet furniture",
+      "keywords": [
+        "wardrobe",
+        "closet",
+        "armoire"
+      ],
+      "models": [
+        "Tủ quần áo gỗ 2 cánh",
+        "Tủ nhựa 3 cánh",
+        "Tủ vải khung thép",
+        "Tủ quần áo gỗ công nghiệp",
+        "Tủ quần áo cửa lùa"
+      ],
+      "min_price": 350000,
+      "max_price": 4200000
+    },
+    {
+      "slug": "do-cu-giuong-nem",
+      "name": "Giường và nệm",
+      "query": "bed frame mattress",
+      "keywords": [
+        "bed frame",
+        "mattress",
+        "bedstead"
+      ],
+      "models": [
+        "Giường gỗ đơn",
+        "Giường sắt 1m6",
+        "Nệm cao su tổng hợp",
+        "Nệm lò xo đôi",
+        "Giường gỗ công nghiệp"
+      ],
+      "min_price": 450000,
+      "max_price": 5200000,
+      "search_queries": [
+        "bed frame",
+        "mattress",
+        "bedstead"
+      ]
+    },
+    {
+      "slug": "do-cu-den-ban",
+      "name": "Đèn bàn và đèn đứng",
+      "query": "table lamp desk lamp",
+      "keywords": [
+        "table lamp",
+        "desk lamp",
+        "floor lamp"
+      ],
+      "models": [
+        "Đèn bàn LED Rạng Đông",
+        "Đèn bàn học chống cận",
+        "Đèn ngủ để bàn",
+        "Đèn cây đứng phòng khách",
+        "Đèn bàn kim loại"
+      ],
+      "min_price": 80000,
+      "max_price": 850000,
+      "search_queries": [
+        "desk lamp",
+        "table lamp",
+        "floor lamp",
+        "lamp furniture"
+      ]
+    },
+    {
+      "slug": "do-cu-noi-chao",
+      "name": "Nồi, chảo và dụng cụ bếp",
+      "query": "cookware pots pans",
+      "keywords": [
+        "cookware",
+        "cooking pot",
+        "frying pan",
+        "saucepan"
+      ],
+      "models": [
+        "Bộ nồi inox 3 chiếc",
+        "Chảo chống dính Sunhouse",
+        "Nồi áp suất cơ",
+        "Nồi gang gia đình",
+        "Bộ nồi nhôm dày"
+      ],
+      "min_price": 100000,
+      "max_price": 1500000,
+      "search_queries": [
+        "cookware",
+        "frying pan",
+        "cooking pot",
+        "saucepan"
+      ]
+    },
+    {
+      "slug": "do-cu-may-loc-nuoc",
+      "name": "Máy lọc nước",
+      "query": "water purifier filter appliance",
+      "keywords": [
+        "water filter",
+        "water filtration",
+        "water purifier",
+        "reverse osmosis"
+      ],
+      "models": [
+        "Máy lọc nước Kangaroo",
+        "Máy lọc nước Karofi",
+        "Máy lọc nước để bàn",
+        "Máy lọc nước RO Sunhouse",
+        "Máy lọc nước nóng lạnh"
+      ],
+      "min_price": 650000,
+      "max_price": 5200000,
+      "search_queries": [
+        "water filter",
+        "reverse osmosis system",
+        "water filter system",
+        "water purifier dispenser",
+        "water filtration system"
+      ]
+    },
+    {
+      "slug": "do-cu-may-nuoc-nong",
+      "name": "Máy nước nóng",
+      "query": "electric water heater",
+      "keywords": [
+        "water heater",
+        "hot water heater",
+        "water heater tank",
+        "electric boiler",
+        "storage water heater",
+        "hot water cylinder"
+      ],
+      "models": [
+        "Máy nước nóng Ariston",
+        "Máy nước nóng Panasonic",
+        "Bình nóng lạnh Ferroli",
+        "Máy nước nóng trực tiếp Centon",
+        "Bình nước nóng Rossi"
+      ],
+      "min_price": 550000,
+      "max_price": 3400000,
+      "search_queries": [
+        "water heater",
+        "hot water heater",
+        "water heater tank",
+        "electric boiler",
+        "storage water heater",
+        "hot water cylinder"
+      ]
+    },
+    {
+      "slug": "do-cu-may-dieu-hoa",
+      "name": "Máy điều hòa",
+      "query": "air conditioner indoor unit",
+      "keywords": [
+        "air conditioner",
+        "air conditioning",
+        "aircon"
+      ],
+      "models": [
+        "Điều hòa Daikin 9000 BTU",
+        "Điều hòa Panasonic 1 HP",
+        "Điều hòa LG Inverter",
+        "Điều hòa Casper 1 chiều",
+        "Máy lạnh Toshiba cũ"
+      ],
+      "min_price": 2200000,
+      "max_price": 9500000,
+      "search_queries": [
+        "air conditioner",
+        "air conditioning unit",
+        "window air conditioner"
+      ]
+    },
+    {
+      "slug": "do-cu-ke-giay",
+      "name": "Kệ giày và tủ giày",
+      "query": "shoe rack shoe cabinet",
+      "keywords": [
+        "shoe rack",
+        "shoe cabinet",
+        "shoerack"
+      ],
+      "models": [
+        "Kệ giày gỗ 3 tầng",
+        "Tủ giày 2 cánh",
+        "Kệ giày inox",
+        "Tủ giày thông minh",
+        "Kệ giày lắp ghép"
+      ],
+      "min_price": 120000,
+      "max_price": 1250000,
+      "search_queries": [
+        "shoe rack",
+        "shoe cabinet"
+      ]
+    },
+    {
+      "slug": "do-cu-may-may",
+      "name": "Máy may gia đình",
+      "query": "sewing machine household",
+      "keywords": [
+        "sewing machine",
+        "sewingmachine"
+      ],
+      "models": [
+        "Máy may Brother",
+        "Máy may mini Juki",
+        "Máy may Singer",
+        "Máy may gia đình Janome",
+        "Máy may cơ Butterfly"
+      ],
+      "min_price": 550000,
+      "max_price": 4800000,
+      "search_queries": [
+        "sewing machine",
+        "household sewing machine"
+      ]
+    }
+  ]
+}

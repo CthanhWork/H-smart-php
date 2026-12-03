@@ -16,6 +16,11 @@ class CategoryController
             'data' => Category::query()
                 ->where('slug', 'not like', 'qa-%')
                 ->where(function ($query): void {
+                    if (filter_var(env('DEMO_HOUSEHOLD_CATALOG_ENABLED', false), FILTER_VALIDATE_BOOL)) {
+                        $query->where('slug', 'like', 'do-cu-%');
+                        return;
+                    }
+
                     $query->whereNotIn('slug', ['dien-tu', 'sach-va-giao-trinh', 'do-dung-hoc-tap', 'thoi-trang', 'do-gia-dung', 'khac'])
                         ->orWhereHas('products', fn ($products) => $products->where('status', Product::STATUS_ACTIVE));
                 })
