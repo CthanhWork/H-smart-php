@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Modules\User\Models\User;
+use App\Modules\Order\Models\Order;
+use App\Modules\Product\Models\Product;
 use App\Modules\Wallet\Http\Controllers\WalletController;
 use App\Modules\Wallet\Models\WalletEntry;
 use App\Modules\Wallet\Models\WithdrawalRequest;
@@ -87,6 +89,41 @@ class WalletLedgerTest extends TestCase
         }
 
         $this->assertSame(100_000, $ledger->balance($user->id)['available']);
+    }
+
+    public function test_order_release_cannot_spend_pending_funds_from_another_order(): void
+    {
+        $buyer = User::create(['username' => 'release-buyer', 'email' => 'release-buyer@example.test', 'password_hash' => 'unused']);
+        $seller = User::create(['username' => 'release-seller', 'email' => 'release-seller@example.test', 'password_hash' => 'unused']);
+        $firstProduct = Product::create(['seller_id' => $seller->id, 'title' => 'Ký quỹ đơn đầu', 'price' => 100_000, 'condition' => 'good', 'status' => 'sold']);
+        $firstOrder = Order::create([
+            'buyer_id' => $buyer->id, 'seller_id' => $seller->id, 'product_id' => $firstProduct->id,
+            'product_amount' => 100_000, 'fee_base' => 100_000, 'platform_fee' => 2_000,
+            'total_amount' => 100_000, 'status' => 'shipping', 'payment_status' => 'paid',
+            'payment_method' => 'vnpay', 'payment_provider' => 'vnpay_mock', 'payment_amount' => 100_000,
+            'payout_status' => 'awaiting_dispute_window', 'shipping_address_snapshot' => ['recipient_name' => 'B'],
+            'expires_at' => now()->addDay(),
+        ]);
+        $otherProduct = Product::create(['seller_id' => $seller->id, 'title' => 'Đơn chưa được ký quỹ', 'price' => 100_000, 'condition' => 'good', 'status' => 'sold']);
+        $otherOrder = Order::create([
+            'buyer_id' => $buyer->id, 'seller_id' => $seller->id, 'product_id' => $otherProduct->id,
+            'product_amount' => 100_000, 'fee_base' => 100_000, 'platform_fee' => 2_000,
+            'total_amount' => 100_000, 'status' => 'completed', 'payment_status' => 'paid',
+            'payment_method' => 'vnpay', 'payment_provider' => 'vnpay_mock', 'payment_amount' => 100_000,
+            'payout_status' => 'eligible', 'shipping_address_snapshot' => ['recipient_name' => 'B'],
+            'expires_at' => now()->addDay(), 'release_eligible_at' => now()->subSecond(),
+        ]);
+        $ledger = app(WalletLedger::class);
+        $ledger->bookOrderEscrow($firstOrder, 'vnpay_mock');
+
+        try {
+            $ledger->releaseOrderToWallet($otherOrder);
+            $this->fail('An order without its own escrow used another order’s pending funds.');
+        } catch (ConflictHttpException) {
+            $this->assertSame(98_000, $ledger->balance((int) $seller->id)['pending_release']);
+            $this->assertSame(0, $ledger->balance((int) $seller->id)['available']);
+            $this->assertSame(0, DB::table('wallet_transactions')->where('reference', 'ORDER_RELEASE_'.$otherOrder->id)->count());
+        }
     }
 
     public function test_withdrawal_moves_money_to_hold_and_rejects_a_second_request_that_would_overdraw(): void

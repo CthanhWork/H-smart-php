@@ -8,7 +8,7 @@ type Withdrawal = { id: number; user_id: number; username: string | null; email:
 type Details = Withdrawal & { bank_details: { bank_name: string; account_holder: string; account_number: string } }
 type Props = { accessToken: string }
 const money = (value: number) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value)
-const labels: Record<string, string> = { pending_review: 'Chờ duyệt', processing: 'Đang xử lý', reconciliation_pending: 'Chờ đối soát', rejected: 'Đã từ chối', succeeded: 'Đã ghi nhận chi trả', succeeded_simulated: 'Đã ghi nhận chi trả', failed: 'Thất bại, đã trả số dư' }
+const labels: Record<string, string> = { pending_review: 'Chờ duyệt', processing: 'Đang xử lý', reconciliation_pending: 'Chờ đối soát', rejected: 'Đã từ chối', succeeded: 'Đã ghi nhận chi trả', succeeded_simulated: 'Đã ghi nhận chi trả', failed: 'Thất bại, đã trả số dư', cancelled: 'Đã hủy' }
 
 export default function AdminWithdrawalPage({ accessToken }: Props) {
   const [items, setItems] = useState<Withdrawal[]>([])

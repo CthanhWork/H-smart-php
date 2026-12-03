@@ -13,7 +13,7 @@
     <p class="notice">Chế độ thử nghiệm của H-Smart. Không kết nối VNPay, không thu tiền và không cần nhập thông tin ngân hàng.</p>
     <dl>
         <dt>Đơn hàng</dt><dd>#{{ $order->id }}</dd>
-        <dt>Số tiền mô phỏng</dt><dd class="amount">{{ number_format($order->total_amount, 0, ',', '.') }} đ</dd>
+        <dt>{{ $order->payment_method === 'cod' ? 'Tiền cọc mô phỏng' : 'Số tiền mô phỏng' }}</dt><dd class="amount">{{ number_format($order->payment_amount, 0, ',', '.') }} đ</dd>
         <dt>Mã giao dịch</dt><dd>{{ $order->payment_txn_ref }}</dd>
     </dl>
     @if ($order->status === 'pending_payment' && $order->payment_status === 'pending' && $order->expires_at->isFuture())

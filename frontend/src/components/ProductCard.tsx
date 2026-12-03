@@ -26,8 +26,8 @@ export default function ProductCard({ product, onClick, onToggleFavorite, favori
     onClick()
   }
 
-  return <article className={`group relative h-full min-w-0 overflow-hidden border border-[#ededed] bg-white text-[#333] transition duration-150 hover:-translate-y-0.5 hover:border-[#ee4d2d] hover:shadow-[0_8px_22px_-18px_rgba(238,77,45,.75)] ${compact ? 'text-xs' : ''}`}>
-    <a href={`/products/${product.id}`} onClick={openProduct} className="block h-full w-full text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ee4d2d]">
+  return <article className={`group relative min-w-0 overflow-hidden border border-[#ededed] bg-white text-[#333] transition duration-150 hover:-translate-y-0.5 hover:border-[#ee4d2d] hover:shadow-[0_8px_22px_-18px_rgba(238,77,45,.75)] ${compact ? 'text-xs' : ''}`}>
+    <a href={`/products/${product.id}`} onClick={openProduct} className="block w-full text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ee4d2d]">
       <span className="relative block aspect-square overflow-hidden bg-[#f7f7f7]">
         {imageIsAvailable && image ? <img src={image} alt={product.title} width={640} height={640} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : 'auto'} onError={() => setFailedImageUrl(image)} className="h-full w-full object-cover object-center transition duration-200 group-hover:scale-[1.035]" /> : <span className="flex h-full items-center justify-center text-sm text-black/35">Không có ảnh</span>}
         {product.negotiable && <span className="absolute left-0 top-0 bg-[#ee4d2d] px-2 py-1 text-[10px] font-bold text-white">Có thể trả giá</span>}

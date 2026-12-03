@@ -39,7 +39,13 @@ class OrderResource extends JsonResource
             ]] : []),
             ...($isBuyer ? ['can_open_dispute' => in_array($this->status, [Order::STATUS_SHIPPING, Order::STATUS_COMPLETED], true)
                 && $this->payment_status === 'paid' && $this->payout_status !== 'credited_to_wallet'
-                && $this->seller_paid_at === null && ! $hasOpenDispute] : []),
+                && $this->seller_paid_at === null && (! $this->release_eligible_at || $this->release_eligible_at->isFuture())
+                && $this->payout_status !== 'eligible' && ! $hasOpenDispute,
+                'can_confirm_receipt' => ($this->status === Order::STATUS_SHIPPING
+                    || ($this->status === Order::STATUS_COMPLETED && $this->payment_method === 'cod' && $this->buyer_confirmed_at === null))
+                    && $this->payment_status === 'paid'
+                    && ! in_array($this->payout_status, ['credited_to_wallet', 'refunded_to_wallet'], true)
+                    && $this->seller_paid_at === null && ! $hasOpenDispute] : []),
             'total_amount' => $this->total_amount,
             'cod_collected_at' => $this->cod_collected_at?->toIso8601String(),
             'cod_deposit_percent' => $this->cod_deposit_percent,

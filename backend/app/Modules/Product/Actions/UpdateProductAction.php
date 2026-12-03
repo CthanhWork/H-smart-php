@@ -64,6 +64,7 @@ class UpdateProductAction
                     'negotiable' => (bool) ($data['negotiable'] ?? false),
                     'min_price' => ! empty($data['negotiable']) && isset($data['min_price']) ? $data['min_price'] : null,
                     'status' => Product::STATUS_PENDING_REVIEW,
+                    'hide_reason' => null,
                 ]);
                 DB::afterCommit(fn () => $this->imageStorage->deleteUrls($oldUrls));
 

@@ -1,7 +1,7 @@
 export type ProductImage = { id: number; url: string; sort_order: number }
 export type Product = {
   id: number; seller_id: number; title: string; description: string; price: number
-  condition: string; status: string; images: ProductImage[]; created_at: string; updated_at: string
+  condition: string; status: string; hide_reason?: string | null; images: ProductImage[]; created_at: string; updated_at: string
   negotiable: boolean; min_price: number | null
   category_id: number | null; category: { id: number; name: string; slug: string } | null
   seller?: { id: number; name: string } | null

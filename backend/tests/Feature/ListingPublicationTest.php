@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Modules\Product\Actions\ApproveProductAction;
+use App\Modules\Admin\Http\Controllers\AdminProductApproveController;
 use App\Modules\Product\Models\Product;
 use App\Modules\Product\Models\ProductPublication;
 use App\Modules\Product\Services\ListingPublicationService;
@@ -10,6 +11,7 @@ use App\Modules\User\Models\User;
 use App\Modules\Wallet\Services\WalletLedger;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Testing\TestCase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
@@ -98,5 +100,55 @@ class ListingPublicationTest extends TestCase
         $this->assertSame(Product::STATUS_PENDING_LISTING_PAYMENT, $paidProduct->refresh()->status);
         $this->assertSame(0, app(WalletLedger::class)->balance($seller->id)['available']);
         $this->assertSame(0, ProductPublication::where('product_id', $paidProduct->id)->whereNotNull('paid_at')->count());
+    }
+
+    public function test_admin_approval_is_audited_and_notifies_the_seller(): void
+    {
+        $seller = User::create(['username' => 'seller', 'email' => 'seller@example.test', 'password_hash' => 'unused']);
+        $admin = User::create(['username' => 'admin', 'email' => 'admin@example.test', 'password_hash' => 'unused', 'role' => 'admin']);
+        $product = Product::create(['seller_id' => $seller->id, 'title' => 'Tin cần duyệt', 'price' => 100000, 'condition' => 'good', 'status' => Product::STATUS_PENDING_REVIEW]);
+        $request = Request::create('/api/v1/admin/products/'.$product->id.'/approve', 'POST');
+        $request->setUserResolver(fn () => $admin);
+
+        $response = app(AdminProductApproveController::class)(
+            $request, (int) $product->id,
+            app(\App\Modules\Admin\Services\AdminAuditLogger::class),
+            app(\App\Modules\Notification\Services\NotificationService::class),
+        );
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(1, DB::table('admin_audit_logs')->where('action', 'product_approved')->where('subject_id', $product->id)->count());
+        $this->assertSame(1, DB::table('notifications')->where('recipient_id', $seller->id)->where('type', 'product_approved')->count());
+    }
+
+    public function test_hiding_listing_saves_reason_and_notifies_owner(): void
+    {
+        $seller = User::create(['username' => 'seller', 'email' => 'seller@example.test', 'password_hash' => 'unused']);
+        $admin = User::create(['username' => 'admin', 'email' => 'admin@example.test', 'password_hash' => 'unused', 'role' => 'admin']);
+        $product = Product::create(['seller_id' => $seller->id, 'title' => 'Tin cần chỉnh sửa', 'price' => 100000, 'condition' => 'good', 'status' => Product::STATUS_ACTIVE]);
+
+        $hidden = app(\App\Modules\Product\Actions\HideProductAction::class)->execute($product, 'Ảnh không thể hiện rõ tình trạng sản phẩm.');
+        app(\App\Modules\Notification\Services\NotificationService::class)->send($seller, $admin, 'product_hidden', 'Tin đăng đã bị ẩn', 'Lý do: '.$hidden->hide_reason, '/products/'.$hidden->id.'/edit', ['product_id' => $hidden->id, 'reason' => $hidden->hide_reason]);
+
+        $this->assertSame(Product::STATUS_HIDDEN, $hidden->status);
+        $this->assertSame('Ảnh không thể hiện rõ tình trạng sản phẩm.', $hidden->hide_reason);
+        $this->assertSame(1, DB::table('notifications')->where('recipient_id', $seller->id)->where('type', 'product_hidden')->count());
+        $this->assertSame('Ảnh không thể hiện rõ tình trạng sản phẩm.', DB::table('notifications')->where('recipient_id', $seller->id)->value('data->reason'));
+    }
+
+    public function test_owner_can_resubmit_hidden_listing_and_hide_reason_is_cleared(): void
+    {
+        $seller = User::create(['username' => 'seller', 'email' => 'seller@example.test', 'password_hash' => 'unused']);
+        $product = Product::create(['seller_id' => $seller->id, 'title' => 'Tin đã sửa', 'price' => 100000, 'condition' => 'good', 'status' => Product::STATUS_HIDDEN, 'hide_reason' => 'Cần bổ sung ảnh rõ hơn.']);
+        \Illuminate\Support\Facades\Storage::fake('public');
+        \App\Modules\Product\Models\ProductImage::create(['product_id' => $product->id, 'url' => 'products/test.jpg', 'sort_order' => 0]);
+        $request = Request::create('/api/v1/products/'.$product->id.'/status', 'PATCH', ['status' => Product::STATUS_PENDING_REVIEW]);
+        $request->setUserResolver(fn () => $seller);
+
+        $response = app(\App\Modules\Product\Http\Controllers\UpdateProductStatusController::class)($request, (int) $product->id);
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(Product::STATUS_PENDING_REVIEW, $product->refresh()->status);
+        $this->assertNull($product->hide_reason);
     }
 }
