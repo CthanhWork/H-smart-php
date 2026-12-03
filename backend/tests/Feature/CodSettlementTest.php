@@ -8,6 +8,7 @@ use App\Modules\Notification\Services\NotificationService;
 use App\Modules\Offer\Models\Offer;
 use App\Modules\Order\Actions\AdvanceOrderAction;
 use App\Modules\Order\Actions\CreateOrderAction;
+use App\Modules\Order\Actions\ReleaseEligibleOrderFundsAction;
 use App\Modules\Order\Http\Controllers\OrderController;
 use App\Modules\Order\Models\Order;
 use App\Modules\Product\Models\Product;
@@ -44,7 +45,7 @@ class CodSettlementTest extends TestCase
         $this->artisan('migrate', ['--force' => true])->assertExitCode(0);
     }
 
-    private function codOrder(): array
+    private function codOrder(int $deposit = 50000): array
     {
         $buyer = User::create(['username' => 'cod-buyer', 'email' => 'cod-buyer@example.test', 'password_hash' => 'unused']);
         $seller = User::create(['username' => 'cod-seller', 'email' => 'cod-seller@example.test', 'password_hash' => 'unused']);
@@ -54,11 +55,11 @@ class CodSettlementTest extends TestCase
             'product_amount' => 200000, 'shipping_fee' => 25000, 'platform_fee' => 10000,
             'commission_rate' => 5, 'total_amount' => 225000, 'status' => Order::STATUS_SHIPPING,
             'shipping_address_snapshot' => [], 'expires_at' => now()->addMinutes(15),
-            'payment_status' => 'paid', 'payment_amount' => 50000, 'payment_provider' => 'vnpay_mock', 'payment_method' => 'cod',
-            'cod_deposit_percent' => 25, 'cod_deposit_amount' => 50000, 'cod_remaining_amount' => 150000,
+            'payment_status' => $deposit > 0 ? 'paid' : 'pending', 'payment_amount' => $deposit, 'payment_provider' => 'vnpay_mock', 'payment_method' => 'cod',
+            'cod_deposit_percent' => $deposit > 0 ? 25 : 0, 'cod_deposit_amount' => $deposit, 'cod_remaining_amount' => 200000 - $deposit,
             'delivery_status' => 'in_transit',
         ]);
-        app(WalletLedger::class)->bookCodDeposit($order, 'vnpay_mock');
+        if ($deposit > 0) app(WalletLedger::class)->bookCodDeposit($order, 'vnpay_mock');
 
         return [$order, $product, $seller];
     }
@@ -71,7 +72,7 @@ class CodSettlementTest extends TestCase
         $request = Request::create('/api/v1/admin/orders/'.$orderId.'/cod', 'POST', array_filter([
             'action' => $action,
             'reason' => $reason,
-            'evidence' => in_array($action, ['delivered', 'carrier_settled', 'seller_paid'], true) ? 'Bằng chứng kiểm thử đã đối soát' : null,
+            'evidence' => in_array($action, ['delivered', 'carrier_settled'], true) ? 'Bằng chứng kiểm thử đã đối soát' : null,
             'collection_type' => $action === 'delivered' ? $collectionType : null,
         ], fn ($value) => $value !== null));
         $request->setUserResolver(fn () => $admin);
@@ -100,16 +101,14 @@ class CodSettlementTest extends TestCase
         }
 
         $this->adminAction($order->id, 'carrier_settled');
-        Carbon::setTestNow(now()->addHours(48));
-        $this->adminAction($order->id, 'seller_paid');
+        Carbon::setTestNow($order->fresh()->release_eligible_at);
+        $release = app(ReleaseEligibleOrderFundsAction::class);
+        $this->assertSame(1, $release->execute(app(WalletLedger::class), app(NotificationService::class)));
         $this->assertNotNull($order->fresh()->carrier_settled_at);
         $this->assertNotNull($order->fresh()->seller_paid_at);
         $this->assertSame(40000, app(WalletLedger::class)->balance((int) $seller->id)['available'], 'Only the net deposit enters the wallet; the direct COD remainder is not credited.');
-        try {
-            $this->adminAction($order->id, 'seller_paid');
-            $this->fail('Seller payout should be rejected after it has been recorded.');
-        } catch (ConflictHttpException) {
-        }
+        $this->assertSame(0, app(WalletLedger::class)->balance((int) $seller->id)['pending_release']);
+        $this->assertSame(0, $release->execute(app(WalletLedger::class), app(NotificationService::class)));
         Carbon::setTestNow();
     }
 
@@ -161,12 +160,13 @@ class CodSettlementTest extends TestCase
 
         $this->assertSame('awaiting_dispute_window', $order->fresh()->payout_status);
         Carbon::setTestNow($order->fresh()->release_eligible_at->copy()->subSecond());
-        try {
-            $this->adminAction($order->id, 'seller_paid');
-            $this->fail('Carrier COD proceeds cannot release before the 48-hour window.');
-        } catch (ConflictHttpException) {
-            $this->assertSame(0, app(WalletLedger::class)->balance((int) $seller->id)['available']);
-        }
+        $this->assertSame(0, app(ReleaseEligibleOrderFundsAction::class)->execute(app(WalletLedger::class), app(NotificationService::class)));
+        $this->assertSame(0, app(WalletLedger::class)->balance((int) $seller->id)['available']);
+        $this->assertNull($order->fresh()->seller_paid_at);
+
+        Carbon::setTestNow($order->fresh()->release_eligible_at);
+        $this->assertSame(1, app(ReleaseEligibleOrderFundsAction::class)->execute(app(WalletLedger::class), app(NotificationService::class)));
+        $this->assertSame(40_000, app(WalletLedger::class)->balance((int) $seller->id)['available']);
 
         Carbon::setTestNow();
     }
@@ -187,6 +187,19 @@ class CodSettlementTest extends TestCase
         $this->assertSame('awaiting_carrier_settlement', $order->fresh()->payout_status);
         $this->assertNull($order->fresh()->wallet_credited_at);
         $this->assertSame(0, app(WalletLedger::class)->balance((int) $seller->id)['available']);
+    }
+
+    public function test_direct_cod_without_deposit_does_not_create_a_fake_wallet_payout(): void
+    {
+        [$order, , $seller] = $this->codOrder(deposit: 0);
+        $this->adminAction($order->id, 'delivered', collectionType: 'direct');
+        Carbon::setTestNow($order->fresh()->release_eligible_at);
+
+        $this->assertSame('not_applicable', $order->fresh()->payout_status);
+        $this->assertSame(0, app(ReleaseEligibleOrderFundsAction::class)->execute(app(WalletLedger::class), app(NotificationService::class)));
+        $this->assertSame(0, app(WalletLedger::class)->balance((int) $seller->id)['available']);
+        $this->assertSame(0, DB::table('wallet_transactions')->where('reference', 'ORDER_RELEASE_'.$order->id)->count());
+        Carbon::setTestNow();
     }
 
     public function test_order_creation_snapshots_commission_and_shipping_for_cod(): void

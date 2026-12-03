@@ -4,6 +4,7 @@ import { productRequest, type Product } from './productApi'
 import { Button } from './components/ui/button'
 import { Alert } from './components/ui/alert'
 import { Badge } from './components/ui/badge'
+import DisputeEvidenceMedia, { type DisputeEvidenceMediaItem } from './components/DisputeEvidenceMedia'
 
 type Offer = {
   id: number; offer_price: number; status: string; product: Product
@@ -26,10 +27,10 @@ type Order = {
   payment: { id: number; txn_ref: string | null; provider: string; method: string; amount: number; status: string; paid_at: string | null } | null
   review: { id: number; rating: number; comment: string | null } | null
   status_history: Array<{ from_status: string | null; to_status: string; changed_at: string }>
-  disputes?: Array<{ id: number; status: string; reason: string; details: string; evidence_notes: string[] | null; resolution: string | null; resolution_note: string | null; buyer_wallet_refund_consent_at: string | null; created_at: string; events: Array<{ action: string; note: string | null; created_at: string }> }>
+  disputes?: Array<{ id: number; status: string; reason: string; details: string; evidence_notes: string[] | null; evidence_media: DisputeEvidenceMediaItem[]; resolution: string | null; resolution_note: string | null; buyer_wallet_refund_consent_at: string | null; created_at: string; events: Array<{ action: string; note: string | null; created_at: string }> }>
 }
 type OrderPage = { content: Order[]; pageNo: number; pageSize: number; totalElements: number; totalPages: number; last: boolean }
-type OrderQuote = { product_amount: number; shipping_fee: number; total_amount: number; cod_deposit_percent: number; cod_deposit_amount: number; cod_remaining_amount: number }
+type OrderQuote = { product_amount: number; shipping_fee: number; total_amount: number; cod_deposit_percent: number; cod_deposit_amount: number; cod_remaining_amount: number; wallet_available: number }
 type Props = { accessToken: string; userId: number; navigate: (path: string) => void; mode: 'list' | 'create' }
 const money = (amount: number) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount)
 const paymentStatusNames: Record<string, string> = { paid: 'Đã xác minh', pending: 'Chờ xác minh', failed: 'Chưa thành công', cancelled: 'Đã hủy', expired: 'Đã hết hạn', reconciliation_required: 'Chờ đối soát' }
@@ -40,11 +41,14 @@ const labels: Record<string, string> = {
 const payoutStatusNames: Record<string, string> = {
   awaiting_dispute_window: 'Đang trong thời hạn khiếu nại',
   awaiting_carrier_settlement: 'Chờ đối soát COD',
-  eligible: 'Chờ quản trị viên giải ngân',
+  eligible: 'Sẽ tự giải ngân',
   held: 'Đang tạm giữ do khiếu nại',
   credited_to_wallet: 'Đã giải ngân vào ví',
   not_ready: 'Chưa đủ điều kiện giải ngân',
   refunded: 'Đã hoàn tiền',
+  refunded_to_wallet: 'Đã hoàn vào ví người mua',
+  reconciliation_required: 'Cần đối soát khoản giữ',
+  not_applicable: 'Đã thu trực tiếp ngoài sàn',
 }
 const statusVariant: Record<string, 'warning' | 'success' | 'default' | 'destructive' | 'outline'> = {
   pending_payment: 'warning', paid: 'success', processing: 'default', shipping: 'default', completed: 'success', cancelled: 'destructive',
@@ -61,7 +65,7 @@ export default function OrderPages({ accessToken, userId, navigate, mode }: Prop
   const [recipientName, setRecipientName] = useState('')
   const [phone, setPhone] = useState('')
   const [address, setAddress] = useState('')
-  const [paymentMethod, setPaymentMethod] = useState<'vnpay' | 'cod'>('vnpay')
+  const [paymentMethod, setPaymentMethod] = useState<'vnpay' | 'cod' | 'wallet'>('vnpay')
   const [acceptedPolicy, setAcceptedPolicy] = useState(false)
   const [loading, setLoading] = useState(mode === 'list' || Boolean(offerId))
   const [busy, setBusy] = useState(false)
@@ -74,7 +78,15 @@ export default function OrderPages({ accessToken, userId, navigate, mode }: Prop
   const [page, setPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
   const [totalOrders, setTotalOrders] = useState(0)
-  const [disputeDrafts, setDisputeDrafts] = useState<Record<number, { reason: string; details: string; evidence: string }>>({})
+  const [disputeDrafts, setDisputeDrafts] = useState<Record<number, { reason: string; details: string; evidence: string; acceptWalletRefund: boolean; media: File[] }>>({})
+  const [openDisputeOrderId, setOpenDisputeOrderId] = useState<number | null>(null)
+
+  function updateDisputeDraft(orderId: number, patch: Partial<{ reason: string; details: string; evidence: string; acceptWalletRefund: boolean; media: File[] }>) {
+    setDisputeDrafts((current) => ({
+      ...current,
+      [orderId]: { ...(current[orderId] ?? { reason: '', details: '', evidence: '', acceptWalletRefund: false, media: [] }), ...patch },
+    }))
+  }
 
   useEffect(() => {
     const paymentResult = new URLSearchParams(window.location.search).get('payment')
@@ -177,9 +189,15 @@ export default function OrderPages({ accessToken, userId, navigate, mode }: Prop
     event.preventDefault(); const draft = disputeDrafts[orderId]; if (!draft) return
     setBusy(true); setError(''); setNotice('')
     try {
-      const evidence_notes = draft.evidence.split('\n').map((line) => line.trim()).filter(Boolean).slice(0, 5)
-      const result = await productRequest<unknown>(`orders/${orderId}/disputes`, accessToken, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason: draft.reason.trim(), details: draft.details.trim(), evidence_notes }) })
-      setNotice(result.message); setDisputeDrafts((current) => { const next = { ...current }; delete next[orderId]; return next }); setVersion((value) => value + 1)
+      const evidenceNotes = draft.evidence.split('\n').map((line) => line.trim()).filter(Boolean).slice(0, 5)
+      const form = new FormData()
+      form.append('reason', draft.reason.trim())
+      form.append('details', draft.details.trim())
+      form.append('accept_wallet_refund', draft.acceptWalletRefund ? '1' : '0')
+      evidenceNotes.forEach((note, index) => form.append(`evidence_notes[${index}]`, note))
+      draft.media.forEach((file) => form.append('evidence_media[]', file))
+      const result = await productRequest<unknown>(`orders/${orderId}/disputes`, accessToken, { method: 'POST', body: form })
+      setNotice(result.message); setOpenDisputeOrderId(null); setDisputeDrafts((current) => { const next = { ...current }; delete next[orderId]; return next }); setVersion((value) => value + 1)
     } catch (cause) { setError((cause as Error).message) }
     finally { setBusy(false) }
   }
@@ -260,7 +278,7 @@ export default function OrderPages({ accessToken, userId, navigate, mode }: Prop
         <div><dt className="text-black/50">Thanh toán</dt><dd className="mt-1 font-medium">{item.payment ? `${item.payment.provider === 'vnpay_mock' || item.payment.provider === 'vnpay' ? 'VNPay' : item.payment.provider === 'vietqr' ? 'VietQR' : 'COD'} · ${paymentStatusNames[item.payment.status] ?? 'Đang xử lý'}` : 'Chưa có thông tin thanh toán'}</dd></div>
         {(item.payment?.method === 'cod' || item.payment?.provider === 'cod') && <><div><dt className="text-black/50">Tiền cọc COD</dt><dd className="mt-1 font-medium">{money(item.cod_deposit_amount)}{item.cod_deposit_percent ? ` · ${item.cod_deposit_percent}%` : ''} · {item.cod_deposit_amount <= 0 ? 'Không yêu cầu cọc' : item.payment.status === 'paid' ? 'Đã xác minh' : 'Đang chờ xác minh'}</dd></div><div><dt className="text-black/50">Còn thu khi nhận hàng</dt><dd className="mt-1 font-medium">{money(item.cod_remaining_amount)} · {item.cod_remaining_collected_at ? 'Đã thu' : 'Chưa thu'}</dd></div>{sellerView && <div><dt className="text-black/50">Đối soát COD</dt><dd className="mt-1 font-medium">{sellerFinance?.seller_paid_at ? 'Tiền cọc đã giải ngân vào số dư' : sellerFinance?.cod_remaining_collection_type === 'direct' && item.cod_remaining_collected_at ? 'Đã thu trực tiếp; khoản này không được ghi có vào ví' : sellerFinance?.carrier_settled_at ? 'Đơn vị giao nhận đã đối soát' : 'Chờ xác nhận thu và đối soát'}{item.delivery_status === 'failed' ? ` · Giao thất bại: ${item.delivery_failed_reason || 'chưa rõ lý do'}` : item.delivery_status === 'returned_to_seller' ? ' · Đã hoàn về người bán' : ''}</dd></div>}</>}
         {item.status === 'pending_payment' && <div><dt className="text-black/50">Giữ sản phẩm đến</dt><dd className="mt-1 font-medium">{new Date(item.expires_at).toLocaleString('vi-VN')}</dd></div>}
-        {sellerView && sellerFinance && <div><dt className="text-black/50">Tình trạng giải ngân</dt><dd className="mt-1 font-medium">{payoutStatusNames[sellerFinance.payout_status] ?? 'Đang được kiểm tra'}{sellerFinance.wallet_credited_at ? ` lúc ${new Date(sellerFinance.wallet_credited_at).toLocaleString('vi-VN')}` : ''}</dd></div>}
+      {sellerView && sellerFinance && <div><dt className="text-black/50">Tình trạng giải ngân</dt><dd className="mt-1 font-medium">{payoutStatusNames[sellerFinance.payout_status] ?? 'Đang được kiểm tra'}{sellerFinance.wallet_credited_at ? ` lúc ${new Date(sellerFinance.wallet_credited_at).toLocaleString('vi-VN')}` : sellerFinance.payout_status === 'not_applicable' ? ' · không có tiền ký quỹ trên sàn' : ''}</dd></div>}
         {sellerView && sellerFinance?.release_eligible_at && sellerFinance.payout_status !== 'credited_to_wallet' && <div><dt className="text-black/50">Dự kiến đủ điều kiện từ</dt><dd className="mt-1 font-medium">{new Date(sellerFinance.release_eligible_at).toLocaleString('vi-VN')}</dd></div>}
         {item.shipping_carrier && <div><dt className="text-black/50">Đơn vị vận chuyển</dt><dd className="mt-1 font-medium">{item.shipping_carrier}</dd></div>}
         {item.tracking_number && <div><dt className="text-black/50">Mã vận đơn</dt><dd className="mt-1 font-mono font-medium">{item.tracking_number}</dd></div>}
@@ -271,8 +289,30 @@ export default function OrderPages({ accessToken, userId, navigate, mode }: Prop
       </section>
       <div className={`mb-4 rounded-xl border px-4 py-3 ${item.status === 'cancelled' ? 'border-red-200 bg-red-50 text-red-800' : item.status === 'completed' ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-[#f4c7b8] bg-[#fff7f3] text-[#85351f]'}`}><p className="text-[11px] font-bold uppercase tracking-wider opacity-70">Việc tiếp theo</p><p className="mt-1 text-sm font-medium">{nextStep(item)}</p></div>
       {item.review && <div className="rounded-2xl bg-[#F0F0F0] p-4 text-sm"><p className="font-medium">Đánh giá của bạn <span className="ml-2 text-amber-500">{'★'.repeat(item.review.rating)}{'☆'.repeat(5 - item.review.rating)}</span></p>{item.review.comment && <p className="mt-1 text-black/70">{item.review.comment}</p>}</div>}
-      {item.disputes?.map((dispute) => <section key={dispute.id} className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm"><h3 className="font-semibold text-amber-950">Khiếu nại #{dispute.id} · {dispute.status === 'open' ? 'Đang xử lý' : dispute.status === 'reconciliation_pending' ? 'Chờ đối soát' : 'Đã xử lý'}</h3><p className="mt-1 font-medium">{dispute.reason}</p><p className="mt-1 whitespace-pre-wrap text-amber-950/80">{dispute.details}</p>{dispute.resolution_note && <p className="mt-2 border-t border-amber-200 pt-2">Quyết định: {dispute.resolution_note}</p>}{dispute.status === 'open' && item.buyer.id === userId && !dispute.buyer_wallet_refund_consent_at && <Button className="mt-3" size="sm" variant="outline" disabled={busy} onClick={() => void consentWalletRefund(item.id)}>Đồng ý nhận hoàn vào số dư nếu được duyệt</Button>}{dispute.buyer_wallet_refund_consent_at && <p className="mt-2 text-xs text-emerald-800">Đã đồng ý nhận hoàn vào số dư H-Smart.</p>}<details className="mt-3"><summary className="cursor-pointer text-xs font-semibold">Lịch sử khiếu nại ({dispute.events.length})</summary><ol className="mt-2 space-y-1 text-xs">{dispute.events.map((event, index) => <li key={`${event.action}-${index}`}>{new Date(event.created_at).toLocaleString('vi-VN')} · {event.action}{event.note ? ` — ${event.note}` : ''}</li>)}</ol></details></section>)}
-      {mode === 'list' && buyerView && item.can_open_dispute && <form className="mt-4 rounded-2xl border border-amber-200 bg-white p-4" onSubmit={(event) => void openDispute(event, item.id)}><h3 className="font-semibold">Mở khiếu nại</h3><p className="mt-1 text-xs text-black/55">Khiếu nại sẽ tạm giữ khoản tiền chưa giải ngân trong lúc quản trị viên xem xét.</p><div className="mt-3 grid gap-3 sm:grid-cols-2"><label className="text-sm font-medium">Lý do<select className={fieldClass} required value={disputeDrafts[item.id]?.reason ?? ''} onChange={(event) => setDisputeDrafts((current) => ({ ...current, [item.id]: { reason: event.target.value, details: current[item.id]?.details ?? '', evidence: current[item.id]?.evidence ?? '' } }))}><option value="">Chọn lý do</option>{['Không nhận được hàng', 'Hàng khác mô tả', 'Hàng hư hỏng', 'Đơn hàng có vấn đề khác'].map((reason) => <option key={reason}>{reason}</option>)}</select></label><label className="text-sm font-medium">Ghi chú bằng chứng (mỗi dòng một mục)<textarea className={fieldClass} rows={2} maxLength={5000} value={disputeDrafts[item.id]?.evidence ?? ''} onChange={(event) => setDisputeDrafts((current) => ({ ...current, [item.id]: { reason: current[item.id]?.reason ?? '', details: current[item.id]?.details ?? '', evidence: event.target.value } }))} placeholder="Mã vận đơn, ảnh đã gửi hỗ trợ…" /></label></div><label className="mt-3 block text-sm font-medium">Mô tả tình huống<textarea className={fieldClass} required minLength={10} maxLength={5000} rows={3} value={disputeDrafts[item.id]?.details ?? ''} onChange={(event) => setDisputeDrafts((current) => ({ ...current, [item.id]: { reason: current[item.id]?.reason ?? '', details: event.target.value, evidence: current[item.id]?.evidence ?? '' } }))} /></label><Button className="mt-3" size="sm" disabled={busy}>Gửi khiếu nại</Button></form>}
+      {item.disputes?.map((dispute) => <section key={dispute.id} className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm">
+        <h3 className="font-semibold text-amber-950">Khiếu nại #{dispute.id} · {dispute.status === 'open' ? 'Đang xử lý' : dispute.status === 'reconciliation_pending' ? 'Chờ đối soát' : 'Đã xử lý'}</h3>
+        <p className="mt-1 font-medium">{dispute.reason}</p><p className="mt-1 whitespace-pre-wrap text-amber-950/80">{dispute.details}</p>
+        {dispute.evidence_notes?.length ? <ul className="mt-3 list-inside list-disc text-xs">{dispute.evidence_notes.map((note, index) => <li key={index}>{note}</li>)}</ul> : null}
+        {dispute.evidence_media?.length > 0 && <DisputeEvidenceMedia items={dispute.evidence_media} accessToken={accessToken} />}
+        {dispute.resolution_note && <p className="mt-2 border-t border-amber-200 pt-2">Quyết định: {dispute.resolution_note}</p>}
+        {dispute.status === 'open' && item.buyer.id === userId && !dispute.buyer_wallet_refund_consent_at && <Button className="mt-3" size="sm" variant="outline" disabled={busy} onClick={() => void consentWalletRefund(item.id)}>Đồng ý nhận hoàn vào số dư nếu được duyệt</Button>}
+        {dispute.buyer_wallet_refund_consent_at && <p className="mt-2 text-xs text-emerald-800">Đã đồng ý nhận hoàn vào số dư H-Smart.</p>}
+        <details className="mt-3"><summary className="cursor-pointer text-xs font-semibold">Lịch sử khiếu nại ({dispute.events.length})</summary><ol className="mt-2 space-y-1 text-xs">{dispute.events.map((event, index) => <li key={`${event.action}-${index}`}>{new Date(event.created_at).toLocaleString('vi-VN')} · {event.action}{event.note ? ` — ${event.note}` : ''}</li>)}</ol></details>
+      </section>)}
+      {mode === 'list' && buyerView && item.can_open_dispute && <div className="mt-4">
+        {openDisputeOrderId !== item.id ? <Button size="sm" variant="outline" onClick={() => setOpenDisputeOrderId(item.id)}>Mở khiếu nại</Button> : <form className="rounded-2xl border border-amber-200 bg-white p-4" onSubmit={(event) => void openDispute(event, item.id)}>
+          <h3 className="font-semibold">Gửi khiếu nại</h3><p className="mt-1 text-xs text-black/55">Mỗi đơn chỉ gửi được một lần. Hãy điền đủ thông tin và bằng chứng; khoản tiền chưa giải ngân sẽ được giữ trong lúc admin xem xét.</p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <label className="text-sm font-medium">Lý do<select className={fieldClass} required value={disputeDrafts[item.id]?.reason ?? ''} onChange={(event) => updateDisputeDraft(item.id, { reason: event.target.value })}><option value="">Chọn lý do</option>{['Không nhận được hàng', 'Hàng khác mô tả', 'Hàng hư hỏng', 'Đơn hàng có vấn đề khác'].map((reason) => <option key={reason}>{reason}</option>)}</select></label>
+            <label className="text-sm font-medium">Ghi chú bằng chứng<textarea className={fieldClass} rows={2} maxLength={5000} value={disputeDrafts[item.id]?.evidence ?? ''} onChange={(event) => updateDisputeDraft(item.id, { evidence: event.target.value })} placeholder="Mã vận đơn hoặc thông tin liên quan…" /></label>
+          </div>
+          <label className="mt-3 block text-sm font-medium">Mô tả tình huống<textarea className={fieldClass} required minLength={10} maxLength={5000} rows={3} value={disputeDrafts[item.id]?.details ?? ''} onChange={(event) => updateDisputeDraft(item.id, { details: event.target.value })} /></label>
+          <label className="mt-3 block text-sm font-medium">Ảnh/video bằng chứng <span className="font-normal text-black/55">(tối đa 5 tệp, mỗi tệp 10 MB)</span><input className={fieldClass} type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime" multiple onChange={(event) => { const files = Array.from(event.target.files ?? []); if (files.length > 5 || files.some((file) => file.size > 10 * 1024 * 1024)) { setError('Chọn tối đa 5 tệp, mỗi tệp không quá 10 MB.'); event.target.value = ''; return } setError(''); updateDisputeDraft(item.id, { media: files }) }} /></label>
+          {(disputeDrafts[item.id]?.media.length ?? 0) > 0 && <ul className="mt-2 space-y-1 text-xs text-slate-600">{disputeDrafts[item.id].media.map((file, index) => <li key={`${file.name}-${index}`} className="flex items-center justify-between gap-2"><span className="truncate">{file.name}</span><Button type="button" size="sm" variant="outline" onClick={() => updateDisputeDraft(item.id, { media: disputeDrafts[item.id].media.filter((_, fileIndex) => fileIndex !== index) })}>Bỏ</Button></li>)}</ul>}
+          <label className="mt-3 flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={disputeDrafts[item.id]?.acceptWalletRefund ?? false} onChange={(event) => updateDisputeDraft(item.id, { acceptWalletRefund: event.target.checked })} /><span>Tôi đồng ý nhận tiền hoàn vào ví H-Smart nếu admin quyết định hoàn tiền.</span></label>
+          <div className="mt-4 flex flex-wrap gap-2"><Button type="submit" size="sm" disabled={busy}>Gửi khiếu nại một lần</Button><Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => setOpenDisputeOrderId(null)}>Đóng</Button></div>
+        </form>}
+      </div>}
       {item.status === 'completed' && item.buyer.id === userId && !item.review && <form className="mt-5 rounded-2xl bg-[#F0F0F0] p-4 sm:p-5" onSubmit={(event) => submitReview(event, item.id)}>
         <h3 className="flex items-center gap-2 font-bold"><Star size={17} /> Đánh giá món hàng</h3>
         <label className="mt-4 block text-sm font-medium">Số sao<select className={fieldClass} value={reviewRating} onChange={(event) => setReviewRating(event.target.value)}>{[5, 4, 3, 2, 1].map((rating) => <option key={rating} value={rating}>{rating} sao</option>)}</select></label>
@@ -299,11 +339,12 @@ export default function OrderPages({ accessToken, userId, navigate, mode }: Prop
       <label className="mb-4 block text-sm font-medium">Người nhận<input className={fieldClass} required minLength={2} maxLength={150} value={recipientName} onChange={(event) => setRecipientName(event.target.value)} /></label>
       <label className="mb-4 block text-sm font-medium">Số điện thoại<input className={fieldClass} type="tel" required minLength={8} maxLength={30} value={phone} onChange={(event) => setPhone(event.target.value)} /></label>
       <label className="block text-sm font-medium">Địa chỉ nhận hàng<textarea className={fieldClass} required minLength={5} maxLength={500} rows={3} value={address} onChange={(event) => setAddress(event.target.value)} /></label>
-      <label className="mt-5 block text-sm font-medium">Phương thức thanh toán<select className={fieldClass} value={paymentMethod} onChange={(event) => setPaymentMethod(event.target.value as 'vnpay' | 'cod')}><option value="vnpay">VNPay</option><option value="cod">Thanh toán khi nhận hàng (COD)</option></select></label>
-      {quote && <dl className="my-5 grid gap-3 rounded-xl bg-[#F0F0F0] p-4 text-sm sm:grid-cols-2"><div><dt className="text-black/55">Giá sản phẩm</dt><dd className="mt-1 font-medium">{money(quote.product_amount)}</dd></div><div><dt className="text-black/55">Phí giao hàng</dt><dd className="mt-1 font-medium">{money(quote.shipping_fee)}</dd></div>{paymentMethod === 'cod' && <><div><dt className="text-black/55">Đặt cọc trước ({quote.cod_deposit_percent}%)</dt><dd className="mt-1 font-semibold">{money(quote.cod_deposit_amount)}</dd></div><div><dt className="text-black/55">Còn thu khi nhận hàng</dt><dd className="mt-1 font-semibold">{money(quote.cod_remaining_amount)} + {money(quote.shipping_fee)} giao hàng</dd></div></>}<div className="sm:col-span-2"><dt className="text-black/55">{paymentMethod === 'cod' ? 'Tổng đơn hàng' : 'Tổng thanh toán VNPay'}</dt><dd className="mt-1 text-lg font-bold">{money(quote.total_amount)}</dd></div></dl>}
-      <p className="my-5 rounded-xl bg-[#F0F0F0] p-4 text-sm leading-relaxed text-black/60">{paymentMethod === 'cod' ? `Đơn COD cần thanh toán trước ${quote ? money(quote.cod_deposit_amount) : 'tiền cọc'}; người bán chỉ xác nhận và gửi hàng sau khi khoản cọc được xác minh. Phần còn lại thu khi nhận hàng.` : 'Sản phẩm được giữ 30 phút để hoàn tất thanh toán VNPay.'}</p>
+      <label className="mt-5 block text-sm font-medium">Phương thức thanh toán<select className={fieldClass} value={paymentMethod} onChange={(event) => setPaymentMethod(event.target.value as 'vnpay' | 'cod' | 'wallet')}><option value="vnpay">VNPay</option><option value="wallet">Số dư khả dụng Ví H-Smart</option><option value="cod">Thanh toán khi nhận hàng (COD)</option></select></label>
+      {quote && <dl className="my-5 grid gap-3 rounded-xl bg-[#F0F0F0] p-4 text-sm sm:grid-cols-2"><div><dt className="text-black/55">Giá sản phẩm</dt><dd className="mt-1 font-medium">{money(quote.product_amount)}</dd></div><div><dt className="text-black/55">Phí giao hàng</dt><dd className="mt-1 font-medium">{money(quote.shipping_fee)}</dd></div>{paymentMethod === 'cod' && <><div><dt className="text-black/55">Đặt cọc trước ({quote.cod_deposit_percent}%)</dt><dd className="mt-1 font-semibold">{money(quote.cod_deposit_amount)}</dd></div><div><dt className="text-black/55">Còn thu khi nhận hàng</dt><dd className="mt-1 font-semibold">{money(quote.cod_remaining_amount)} + {money(quote.shipping_fee)} giao hàng</dd></div></>}{paymentMethod === 'wallet' && <div><dt className="text-black/55">Số dư khả dụng</dt><dd className="mt-1 font-semibold">{money(quote.wallet_available)}</dd></div>}<div className="sm:col-span-2"><dt className="text-black/55">{paymentMethod === 'cod' ? 'Tổng đơn hàng' : paymentMethod === 'wallet' ? 'Thanh toán từ ví' : 'Tổng thanh toán VNPay'}</dt><dd className="mt-1 text-lg font-bold">{money(quote.total_amount)}</dd></div></dl>}
+      {paymentMethod === 'wallet' && quote && quote.wallet_available < quote.total_amount && <Alert variant="error" className="my-4">Ví chưa đủ số dư. Cần nạp thêm {money(quote.total_amount - quote.wallet_available)}.</Alert>}
+      <p className="my-5 rounded-xl bg-[#F0F0F0] p-4 text-sm leading-relaxed text-black/60">{paymentMethod === 'cod' ? `Đơn COD cần thanh toán trước ${quote ? money(quote.cod_deposit_amount) : 'tiền cọc'}; người bán chỉ xác nhận và gửi hàng sau khi khoản cọc được xác minh. Phần còn lại thu khi nhận hàng.` : paymentMethod === 'wallet' ? 'Số tiền sẽ được trừ từ số dư khả dụng khi tạo đơn thành công. Tiền bán hàng vẫn chờ giải ngân theo trạng thái đơn.' : 'Sản phẩm được giữ 30 phút để hoàn tất thanh toán VNPay.'}</p>
       <label className="mb-5 flex items-start gap-2 text-sm"><input required type="checkbox" checked={acceptedPolicy} onChange={(event) => setAcceptedPolicy(event.target.checked)} className="mt-1"/><span>Tôi đã đọc và đồng ý <a className="underline" href="/policies/fees" target="_blank" rel="noreferrer">biểu phí</a>, <a className="underline" href="/policies/payment" target="_blank" rel="noreferrer">điều khoản thanh toán, đặt cọc và hoàn tiền</a>.</span></label>
-      <Button className="w-full sm:w-auto" type="submit" disabled={busy || !acceptedPolicy || !quote}>{busy ? 'Đang tạo đơn…' : 'Tạo đơn và giữ sản phẩm'}</Button>
+      <Button className="w-full sm:w-auto" type="submit" disabled={busy || !acceptedPolicy || !quote || (paymentMethod === 'wallet' && Boolean(quote && quote.wallet_available < quote.total_amount))}>{busy ? 'Đang tạo đơn…' : paymentMethod === 'wallet' ? 'Thanh toán bằng ví và tạo đơn' : 'Tạo đơn và giữ sản phẩm'}</Button>
     </form>}
     {mode === 'create' && order && <div className="space-y-4">{card(order)}<div className="flex flex-wrap gap-2">{actions(order)}<Button variant="outline" onClick={() => navigate('/me/orders')}>Tất cả đơn hàng</Button></div></div>}
     {mode === 'list' && !loading && <div className="space-y-4">{orders.length ? orders.map(card) : <div className="rounded-[20px] border border-dashed border-black/20 bg-white p-10 text-center"><PackageCheck className="mx-auto mb-3 text-black/45" size={28} /><h2 className="font-semibold">Chưa có đơn hàng nào</h2><p className="mt-2 text-sm text-black/55">Đơn hàng sẽ xuất hiện tại đây sau khi người bán chấp nhận đề nghị của bạn.</p><Button className="mt-5" variant="outline" onClick={() => navigate('/products')}>Khám phá sản phẩm</Button></div>}</div>}

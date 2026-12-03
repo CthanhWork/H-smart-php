@@ -9,8 +9,10 @@ use App\Modules\Order\Models\OrderDispute;
 use App\Modules\Order\Models\OrderDisputeEvent;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
+use Throwable;
 
 class OrderDisputeController
 {
@@ -38,35 +40,72 @@ class OrderDisputeController
             'details' => ['required', 'string', 'min:10', 'max:5000'],
             'evidence_notes' => ['sometimes', 'array', 'max:5'],
             'evidence_notes.*' => ['string', 'min:3', 'max:1000'],
+            'evidence_media' => ['sometimes', 'array', 'max:5'],
+            'evidence_media.*' => ['file', 'mimes:jpg,jpeg,png,webp,mp4,webm,mov', 'max:10240'],
+            'accept_wallet_refund' => ['sometimes', 'boolean'],
         ]);
-        [$dispute, $order] = DB::transaction(function () use ($request, $id, $data): array {
-            $order = Order::with(['buyer', 'seller'])->lockForUpdate()->findOrFail($id);
-            abort_unless($order->buyer_id === (int) $request->user()->id, 404);
-            if (! in_array($order->status, [Order::STATUS_SHIPPING, Order::STATUS_COMPLETED], true)
-                || $order->payment_status !== 'paid'
-                || $order->payout_status === 'credited_to_wallet'
-                || $order->seller_paid_at !== null
-                || ($order->release_eligible_at && ! $order->release_eligible_at->isFuture())
-                || $order->payout_status === 'eligible') {
-                throw new ConflictHttpException('Đơn chưa đủ điều kiện mở khiếu nại hoặc tiền đã được giải ngân.');
-            }
-            if ($order->disputes()->whereIn('status', ['open', 'reconciliation_pending'])->exists()) {
-                throw new ConflictHttpException('Đơn này đã có khiếu nại đang mở hoặc chờ đối soát.');
-            }
-            $dispute = OrderDispute::create([
-                'order_id' => $order->id, 'opened_by' => $request->user()->id, 'status' => 'open',
-                'reason' => trim($data['reason']), 'details' => trim($data['details']),
-                'evidence_notes' => array_values($data['evidence_notes'] ?? []),
-            ]);
-            OrderDisputeEvent::create(['dispute_id' => $dispute->id, 'actor_id' => $request->user()->id, 'action' => 'opened', 'note' => $dispute->details]);
-            $order->update(['payout_status' => 'held']);
+        $storedMedia = [];
+        try {
+            [$dispute, $order] = DB::transaction(function () use ($request, $id, $data, &$storedMedia): array {
+                $storedMedia = [];
+                $order = Order::with(['buyer', 'seller'])->lockForUpdate()->findOrFail($id);
+                abort_unless($order->buyer_id === (int) $request->user()->id, 404);
+                if (! in_array($order->status, [Order::STATUS_SHIPPING, Order::STATUS_COMPLETED], true)
+                    || $order->payment_status !== 'paid'
+                    || $order->payout_status === 'credited_to_wallet'
+                    || $order->seller_paid_at !== null
+                    || ($order->release_eligible_at && ! $order->release_eligible_at->isFuture())
+                    || $order->payout_status === 'eligible') {
+                    throw new ConflictHttpException('Đơn chưa đủ điều kiện mở khiếu nại hoặc tiền đã được giải ngân.');
+                }
+                if ($order->disputes()->exists()) {
+                    throw new ConflictHttpException('Mỗi đơn hàng chỉ được gửi khiếu nại một lần.');
+                }
 
-            return [$dispute, $order];
-        }, 3);
+                foreach ($request->file('evidence_media', []) as $file) {
+                    $path = $file->store('order-disputes/'.$order->id, 'local');
+                    if (! $path) {
+                        throw new \RuntimeException('Không thể lưu tệp bằng chứng.');
+                    }
+                    $storedMedia[] = [
+                        'path' => $path,
+                        'name' => str_replace(["\r", "\n"], '', basename($file->getClientOriginalName())),
+                        'mime_type' => (string) $file->getMimeType(),
+                        'size' => (int) $file->getSize(),
+                    ];
+                }
+
+                $dispute = OrderDispute::create([
+                    'order_id' => $order->id, 'opened_by' => $request->user()->id, 'status' => 'open',
+                    'reason' => trim($data['reason']), 'details' => trim($data['details']),
+                    'evidence_notes' => array_values($data['evidence_notes'] ?? []),
+                    'evidence_media' => $storedMedia,
+                    'buyer_wallet_refund_consent_at' => ($data['accept_wallet_refund'] ?? false) ? now() : null,
+                ]);
+                OrderDisputeEvent::create(['dispute_id' => $dispute->id, 'actor_id' => $request->user()->id, 'action' => 'opened', 'note' => $dispute->details]);
+                if ($dispute->buyer_wallet_refund_consent_at) {
+                    OrderDisputeEvent::create([
+                        'dispute_id' => $dispute->id, 'actor_id' => $request->user()->id,
+                        'action' => 'buyer_consented_wallet_refund',
+                        'note' => 'Người mua đồng ý nhận khoản hoàn vào số dư H-Smart nếu phương án này được chấp thuận.',
+                    ]);
+                }
+                $order->update(['payout_status' => 'held']);
+
+                return [$dispute, $order];
+            }, 3);
+        } catch (Throwable $exception) {
+            Storage::disk('local')->delete(array_column($storedMedia, 'path'));
+            throw $exception;
+        }
         $notifications->send($order->seller, $request->user(), 'order_dispute_opened', 'Có khiếu nại về đơn hàng', 'Người mua đã mở khiếu nại cho đơn #'.$order->id.'. Số tiền liên quan đang tạm giữ.', '/me/orders', ['order_id' => $order->id, 'dispute_id' => $dispute->id]);
         $notifications->send($order->buyer, null, 'order_dispute_received', 'Khiếu nại đã được ghi nhận', 'Khiếu nại cho đơn #'.$order->id.' đang chờ quản trị viên xử lý.', '/me/orders', ['order_id' => $order->id, 'dispute_id' => $dispute->id]);
 
-        return response()->json(['status' => 'success', 'message' => 'Đã mở khiếu nại; khoản tiền chờ giải ngân được tạm giữ.', 'data' => $this->resource($dispute)], 201);
+        $message = $dispute->buyer_wallet_refund_consent_at
+            ? 'Đã mở khiếu nại và lưu lựa chọn nhận hoàn vào ví nếu được chấp thuận; khoản tiền được tạm giữ.'
+            : 'Đã mở khiếu nại; khoản tiền chờ giải ngân được tạm giữ.';
+
+        return response()->json(['status' => 'success', 'message' => $message, 'data' => $this->resource($dispute)], 201);
     }
 
     public function acceptWalletRefund(Request $request, int $id): JsonResponse
@@ -79,17 +118,38 @@ class OrderDisputeController
             if ($order->payout_status === 'credited_to_wallet') {
                 throw new ConflictHttpException('Đơn đã giải ngân, không thể đổi phương án hoàn tiền.');
             }
-            $dispute->update(['buyer_wallet_refund_consent_at' => now()]);
-            OrderDisputeEvent::create([
-                'dispute_id' => $dispute->id, 'actor_id' => $request->user()->id,
-                'action' => 'buyer_consented_wallet_refund',
-                'note' => 'Người mua chủ động đồng ý nhận khoản hoàn về số dư H-Smart nếu quản trị viên chọn phương án này.',
-            ]);
+            if (! $dispute->buyer_wallet_refund_consent_at) {
+                $dispute->update(['buyer_wallet_refund_consent_at' => now()]);
+                OrderDisputeEvent::create([
+                    'dispute_id' => $dispute->id, 'actor_id' => $request->user()->id,
+                    'action' => 'buyer_consented_wallet_refund',
+                    'note' => 'Người mua đồng ý nhận khoản hoàn về số dư H-Smart nếu quản trị viên chọn phương án này.',
+                ]);
+            }
 
             return $dispute;
         }, 3);
 
-        return response()->json(['status' => 'success', 'message' => 'Đã ghi nhận đồng ý nhận hoàn tiền vào số dư nếu phương án này được chấp thuận.', 'data' => $this->resource($dispute)]);
+        return response()->json(['status' => 'success', 'message' => 'Đã ghi nhận lựa chọn nhận hoàn tiền vào số dư H-Smart.', 'data' => $this->resource($dispute)]);
+    }
+
+    public function evidence(Request $request, int $orderId, int $disputeId, int $index)
+    {
+        $order = Order::findOrFail($orderId);
+        abort_unless(
+            $request->user()->role === 'admin'
+                || in_array((int) $request->user()->id, [(int) $order->buyer_id, (int) $order->seller_id], true),
+            404,
+        );
+        $dispute = OrderDispute::where('order_id', $order->id)->findOrFail($disputeId);
+        $media = $dispute->evidence_media[$index] ?? abort(404);
+        $disk = Storage::disk('local');
+        abort_unless($disk->exists($media['path']), 404);
+
+        return $disk->response($media['path'], $media['name'], [
+            'Content-Type' => $media['mime_type'],
+            'X-Content-Type-Options' => 'nosniff',
+        ], 'inline');
     }
 
     public function resource(OrderDispute $dispute): array
@@ -98,9 +158,18 @@ class OrderDisputeController
             'id' => $dispute->id, 'order_id' => $dispute->order_id, 'opened_by' => $dispute->opened_by,
             'status' => $dispute->status, 'reason' => $dispute->reason, 'details' => $dispute->details,
             'evidence_notes' => $dispute->evidence_notes, 'resolution' => $dispute->resolution,
+            'evidence_media' => $this->evidenceMedia($dispute),
             'resolution_note' => $dispute->resolution_note,
             'buyer_wallet_refund_consent_at' => $dispute->buyer_wallet_refund_consent_at?->toIso8601String(),
             'created_at' => $dispute->created_at?->toIso8601String(), 'resolved_at' => $dispute->resolved_at?->toIso8601String(),
         ];
+    }
+
+    private function evidenceMedia(OrderDispute $dispute): array
+    {
+        return collect($dispute->evidence_media ?? [])->values()->map(fn (array $media, int $index) => [
+            'name' => $media['name'], 'mime_type' => $media['mime_type'], 'size' => $media['size'],
+            'url' => '/api/v1/orders/'.$dispute->order_id.'/disputes/'.$dispute->id.'/evidence/'.$index,
+        ])->all();
     }
 }

@@ -8,6 +8,7 @@ use App\Modules\Order\Models\Order;
 use App\Modules\Product\Models\Product;
 use App\Modules\Product\Services\ProductSearch;
 use App\Modules\User\Models\User;
+use App\Modules\Wallet\Services\WalletLedger;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Testing\TestCase;
 use Illuminate\Http\Request;
@@ -51,6 +52,50 @@ class ListedPriceOrderTest extends TestCase
         $this->assertSame(2, $order->commission_rate);
         $this->assertSame('reserved', $product->refresh()->status);
         $this->assertSame(1, Order::where('idempotency_key', 'checkout-test-key-0001')->count());
+    }
+
+    public function test_buyer_can_pay_listed_order_from_available_wallet_balance(): void
+    {
+        $buyer = User::create(['username' => 'wallet-buyer', 'email' => 'wallet-buyer@example.test', 'password_hash' => 'unused']);
+        $seller = User::create(['username' => 'wallet-seller', 'email' => 'wallet-seller@example.test', 'password_hash' => 'unused']);
+        $product = Product::create(['seller_id' => $seller->id, 'title' => 'Bàn trả bằng ví', 'price' => 1_000_000, 'condition' => 'good', 'status' => 'active']);
+        $ledger = app(WalletLedger::class);
+        $ledger->post($buyer->id, 'TEST_WALLET_TOPUP_'.$buyer->id, 'test_wallet_topup', [
+            ['user_id' => $buyer->id, 'account_code' => 'available', 'amount' => 2_000_000],
+            ['user_id' => null, 'account_code' => 'test_clearing', 'amount' => -2_000_000],
+        ]);
+
+        $order = app(CreateListedOrderAction::class)->execute(
+            $buyer->id, $product->id, 1_000_000, 'checkout-wallet-key-0001',
+            ['recipient_name' => 'Buyer', 'phone' => '0900000000', 'address' => 'Wallet test address'], 'wallet',
+        );
+
+        $this->assertSame(Order::STATUS_PAID, $order->status);
+        $this->assertSame('paid', $order->payment_status);
+        $this->assertSame('wallet', $order->payment_method);
+        $this->assertSame(975_000, $ledger->balance($buyer->id)['available']);
+        $this->assertSame(979_500, $ledger->balance($seller->id)['pending_release']);
+        $this->assertSame(Product::STATUS_SOLD, $product->fresh()->status);
+    }
+
+    public function test_wallet_checkout_rejects_insufficient_balance_without_creating_order(): void
+    {
+        $buyer = User::create(['username' => 'low-wallet-buyer', 'email' => 'low-wallet-buyer@example.test', 'password_hash' => 'unused']);
+        $seller = User::create(['username' => 'low-wallet-seller', 'email' => 'low-wallet-seller@example.test', 'password_hash' => 'unused']);
+        $product = Product::create(['seller_id' => $seller->id, 'title' => 'Bàn thiếu tiền', 'price' => 1_000_000, 'condition' => 'good', 'status' => 'active']);
+
+        try {
+            app(CreateListedOrderAction::class)->execute(
+                $buyer->id, $product->id, 1_000_000, 'checkout-wallet-low-0001',
+                ['recipient_name' => 'Buyer', 'phone' => '0900000000', 'address' => 'Wallet test address'], 'wallet',
+            );
+            $this->fail('Wallet checkout succeeded with no available funds.');
+        } catch (ConflictHttpException $exception) {
+            $this->assertStringContainsString('Số dư', $exception->getMessage());
+        }
+
+        $this->assertSame(0, Order::where('product_id', $product->id)->count());
+        $this->assertSame(Product::STATUS_ACTIVE, $product->fresh()->status);
     }
 
     public function test_reusing_idempotency_key_with_changed_payload_is_rejected(): void

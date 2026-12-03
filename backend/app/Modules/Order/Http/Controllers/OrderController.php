@@ -14,6 +14,7 @@ use App\Modules\Order\Http\Requests\ShipOrderRequest;
 use App\Modules\Order\Http\Resources\OrderResource;
 use App\Modules\Order\Models\Order;
 use App\Modules\Product\Models\Product;
+use App\Modules\Wallet\Services\WalletLedger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -49,6 +50,7 @@ class OrderController
             'cod_deposit_percent' => $settings->get('cod_deposit_percent'),
             'cod_deposit_amount' => (int) ceil($productAmount * $settings->get('cod_deposit_percent') / 100),
             'cod_remaining_amount' => $productAmount - (int) ceil($productAmount * $settings->get('cod_deposit_percent') / 100),
+            'wallet_available' => app(WalletLedger::class)->balance((int) $request->user()->id)['available'],
         ]]);
     }
 

@@ -1,6 +1,12 @@
 # Docker Compose configuration for production deployment
 # Copy this to compose.yaml and adjust as needed
 
+x-default-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   ai:
     build: ./ai-service
@@ -10,6 +16,7 @@ services:
       OPENAI_API_KEY: ${AI_API_KEY:-}
       OPENAI_CHAT_MODEL: ${AI_CHAT_MODEL:-gemini-2.5-flash}
     restart: unless-stopped
+    logging: *default-logging
     networks:
       - hsmart-network
     healthcheck:
@@ -33,11 +40,14 @@ services:
       timeout: 5s
       retries: 5
     restart: unless-stopped
+    logging: *default-logging
     networks:
       - hsmart-network
 
   backend:
-    build: ./backend
+    build:
+      context: ./backend
+      target: production
     depends_on:
       db:
         condition: service_healthy
@@ -87,6 +97,7 @@ services:
     volumes:
       - backend_config:/run/hsmart
       - backend_storage:/var/www/html/storage
+    logging: *default-logging
     ports:
       - "${BACKEND_PORT:-127.0.0.1:8000}:8000"
     healthcheck:
@@ -100,7 +111,9 @@ services:
       - hsmart-network
 
   scheduler:
-    build: ./backend
+    build:
+      context: ./backend
+      target: production
     depends_on:
       backend:
         condition: service_healthy
@@ -119,12 +132,15 @@ services:
     volumes:
       - backend_config:/run/hsmart
       - backend_storage:/var/www/html/storage
+    logging: *default-logging
     restart: unless-stopped
     networks:
       - hsmart-network
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      target: low-memory
     depends_on:
       backend:
         condition: service_healthy
@@ -132,6 +148,7 @@ services:
       VITE_API_PROXY_TARGET: http://backend:8000
     ports:
       - "${FRONTEND_PORT:-127.0.0.1:5173}:5173"
+    logging: *default-logging
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
       interval: 30s
@@ -152,6 +169,7 @@ services:
     ports:
       - "127.0.0.1:8025:8025"
     restart: unless-stopped
+    logging: *default-logging
     networks:
       - hsmart-network
     profiles:

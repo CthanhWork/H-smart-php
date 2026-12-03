@@ -32,5 +32,8 @@ Route::middleware(['api', AuthenticateJwt::class])->prefix('api/v1/orders')->gro
     Route::post('/{id}/complete', [OrderController::class, 'complete'])->whereNumber('id');
     Route::post('/{id}/return-received', [OrderController::class, 'returnReceived'])->whereNumber('id');
     Route::post('/{id}/disputes', [OrderDisputeController::class, 'store'])->whereNumber('id');
+    Route::get('/{orderId}/disputes/{disputeId}/evidence/{index}', [OrderDisputeController::class, 'evidence'])
+        ->whereNumber('orderId')->whereNumber('disputeId')->whereNumber('index');
+    // Giữ đường dẫn này để người mua đang có khiếu nại cũ vẫn có thể chọn hoàn vào ví.
     Route::post('/{id}/disputes/refund-consent', [OrderDisputeController::class, 'acceptWalletRefund'])->whereNumber('id');
 });

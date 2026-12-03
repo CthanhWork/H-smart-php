@@ -29,7 +29,6 @@ Route::prefix('v1/admin')
         Route::get('stats', AdminDashboardController::class);
         Route::get('revenue', AdminRevenueController::class);
         Route::get('orders', AdminOrderController::class);
-        Route::post('orders/{id}/release-to-wallet', [AdminOrderController::class, 'release'])->whereNumber('id');
         Route::post('orders/{id}/cod', [AdminCodController::class, 'update'])->whereNumber('id');
         Route::post('orders/{id}/delivery-confirmation', [AdminDeliveryController::class, 'confirm'])->whereNumber('id');
         Route::get('reports', [AdminReportController::class, 'index']);

@@ -1,3 +1,9 @@
+x-default-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   ai:
     build: ./ai-service
@@ -7,6 +13,7 @@ services:
       OPENAI_API_KEY: ${AI_API_KEY:-}
       OPENAI_CHAT_MODEL: ${AI_CHAT_MODEL:-gemini-2.5-flash}
     restart: unless-stopped
+    logging: *default-logging
     healthcheck:
       test: ["CMD", "python", "-c", "import json,urllib.request; d=json.load(urllib.request.urlopen('http://127.0.0.1:8000/health',timeout=3)); assert d.get('status') == 'healthy' and d.get('model_loaded')"]
       interval: 10s
@@ -25,6 +32,7 @@ services:
       - mysql_data:/var/lib/mysql
       - ./database/hsmart-initial.sql:/docker-entrypoint-initdb.d/01-hsmart-initial.sql:ro
     command: --default-authentication-plugin=mysql_native_password
+    logging: *default-logging
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "hsmart", "-p${DB_PASSWORD}"]
       interval: 5s
@@ -39,6 +47,7 @@ services:
     environment:
       PMA_HOST: db
       PMA_PORT: "3306"
+    logging: *default-logging
     ports:
       - "${PHPMYADMIN_PORT:-127.0.0.1:8082}:80"
 
@@ -48,11 +57,14 @@ services:
       MP_DATABASE: /data/mailpit.db
     volumes:
       - mailpit_data:/data
+    logging: *default-logging
     ports:
       - "${MAILPIT_PORT:-127.0.0.1:8026}:8025"
 
   backend:
-    build: ./backend
+    build:
+      context: ./backend
+      target: development
     depends_on:
       db:
         condition: service_healthy
@@ -97,6 +109,7 @@ services:
     volumes:
       - backend_config:/run/hsmart
       - backend_storage:/var/www/html/storage
+    logging: *default-logging
     ports:
       - "${BACKEND_PORT:-127.0.0.1:8001}:8000"
     healthcheck:
@@ -107,7 +120,9 @@ services:
       start_period: 30s
 
   scheduler:
-    build: ./backend
+    build:
+      context: ./backend
+      target: development
     depends_on:
       backend:
         condition: service_healthy
@@ -126,6 +141,7 @@ services:
     volumes:
       - backend_config:/run/hsmart
       - backend_storage:/var/www/html/storage
+    logging: *default-logging
     restart: unless-stopped
 
   frontend:
@@ -139,6 +155,7 @@ services:
       VITE_API_PROXY_TARGET: http://backend:8000
     ports:
       - "${FRONTEND_PORT:-127.0.0.1:5174}:5173"
+    logging: *default-logging
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:5173/"]
       interval: 5s
@@ -164,6 +181,7 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
+    logging: *default-logging
     restart: unless-stopped
 
 volumes:

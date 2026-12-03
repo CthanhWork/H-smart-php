@@ -32,7 +32,7 @@ class AdminDisputeController
     public function resolve(Request $request, int $id, WalletLedger $ledger, AdminAuditLogger $audit, NotificationService $notifications): JsonResponse
     {
         $data = $request->validate([
-            'resolution' => ['required', 'in:release_to_seller,refund_to_buyer_wallet,manual_reconciliation'],
+            'resolution' => ['required', 'in:release_to_seller,refund_to_buyer_wallet'],
             'note' => ['required', 'string', 'min:5', 'max:2000'],
         ]);
         [$dispute, $order] = DB::transaction(function () use ($request, $id, $data, $ledger, $audit): array {
@@ -42,20 +42,22 @@ class AdminDisputeController
             if (! in_array($dispute->status, ['open', 'reconciliation_pending'], true)) throw new ConflictHttpException('Khiếu nại này đã được xử lý.');
             if ($order->payout_status === 'credited_to_wallet' || $order->seller_paid_at !== null) throw new ConflictHttpException('Đơn đã giải ngân; không thể thay đổi quyết định xử lý tiền.');
 
-            if ($data['resolution'] === 'manual_reconciliation') {
-                $dispute->update(['status' => 'reconciliation_pending', 'resolution' => null, 'resolution_note' => $data['note']]);
-                $order->update(['payout_status' => 'held']);
-            } elseif ($data['resolution'] === 'release_to_seller') {
+            if ($data['resolution'] === 'release_to_seller') {
                 if ($order->payment_status !== 'paid') throw new ConflictHttpException('Chưa xác nhận đã thu đủ tiền cho đơn.');
                 if ($order->payment_method === 'cod' && $order->cod_remaining_collection_type !== 'direct' && ! $order->carrier_settled_at) throw new ConflictHttpException('Đơn COD chưa được đơn vị giao nhận đối soát tiền về.');
                 $releaseEligibleAt = $order->release_eligible_at
                     ?? $order->delivered_at?->copy()->addHours(48)
                     ?? now()->addHours(48);
+                $payoutStatus = $order->payment_method === 'cod'
+                    && $order->cod_remaining_collection_type === 'direct'
+                    && (int) $order->cod_deposit_amount === 0
+                    ? 'not_applicable'
+                    : 'awaiting_dispute_window';
                 $dispute->update(['status' => 'resolved', 'resolution' => 'release_to_seller', 'resolution_note' => $data['note'], 'resolved_by' => $request->user()->id, 'resolved_at' => now()]);
                 $order->update([
                     'status' => Order::STATUS_COMPLETED, 'completed_at' => $order->completed_at ?? now(),
                     'delivered_at' => $order->delivered_at ?? now(), 'release_eligible_at' => $releaseEligibleAt,
-                    'payout_status' => $releaseEligibleAt->isFuture() ? 'awaiting_dispute_window' : 'eligible',
+                    'payout_status' => $payoutStatus,
                 ]);
             } else {
                 if (! $dispute->buyer_wallet_refund_consent_at) throw new ConflictHttpException('Người mua chưa đồng ý nhận khoản hoàn vào số dư H-Smart.');
@@ -77,12 +79,14 @@ class AdminDisputeController
             return [$dispute->refresh(), $order->refresh()];
         }, 3);
 
-        $title = $data['resolution'] === 'refund_to_buyer_wallet' ? 'Đã ghi nhận hoàn tiền vào ví' : ($data['resolution'] === 'release_to_seller' ? 'Khiếu nại đã được xử lý' : 'Khiếu nại đang chờ đối soát');
-        $body = match ($data['resolution']) {
-            'refund_to_buyer_wallet' => 'Đơn #'.$order->id.' được hoàn vào số dư H-Smart theo lựa chọn đã đồng ý của người mua.',
-            'release_to_seller' => 'Khiếu nại đơn #'.$order->id.' được giải quyết theo hướng người bán nhận tiền. Khoản tiền vẫn chờ quản trị viên xác nhận giải ngân riêng vào ví.',
-            default => 'Đơn #'.$order->id.' đang được giữ nguyên trong khi chờ đối soát.',
-        };
+        $title = $data['resolution'] === 'refund_to_buyer_wallet' ? 'Đã ghi nhận hoàn tiền vào ví' : 'Khiếu nại đã được xử lý';
+        $body = $data['resolution'] === 'refund_to_buyer_wallet'
+            ? 'Đơn #'.$order->id.' được hoàn vào số dư H-Smart theo lựa chọn đã đồng ý của người mua.'
+                : ($order->payout_status === 'not_applicable'
+                    ? 'Đơn COD được thu trực tiếp ngoài H-Smart; không có khoản ký quỹ chờ ghi có vào ví.'
+                    : ($order->payout_status === 'credited_to_wallet'
+                ? 'Tiền của đơn #'.$order->id.' đã được ghi có vào ví người bán.'
+                : 'Tiền đơn #'.$order->id.' sẽ tự vào ví người bán sau khi hết thời hạn bảo vệ và hoàn tất đối soát.'));
         $notifications->send($order->buyer, $request->user(), 'order_dispute_resolved', $title, $body, '/me/orders', ['order_id' => $order->id, 'dispute_id' => $dispute->id]);
         $notifications->send($order->seller, $request->user(), 'order_dispute_resolved', $title, $body, '/me/orders', ['order_id' => $order->id, 'dispute_id' => $dispute->id]);
         return response()->json(['status' => 'success', 'message' => $title.'. '.$body, 'data' => $this->resource($dispute)]);
@@ -94,6 +98,10 @@ class AdminDisputeController
         return [
             'id' => $dispute->id, 'status' => $dispute->status, 'reason' => $dispute->reason,
             'details' => $dispute->details, 'evidence_notes' => $dispute->evidence_notes,
+            'evidence_media' => collect($dispute->evidence_media ?? [])->values()->map(fn (array $media, int $index) => [
+                'name' => $media['name'], 'mime_type' => $media['mime_type'], 'size' => $media['size'],
+                'url' => '/api/v1/orders/'.$dispute->order_id.'/disputes/'.$dispute->id.'/evidence/'.$index,
+            ])->all(),
             'resolution' => $dispute->resolution, 'resolution_note' => $dispute->resolution_note,
             'buyer_wallet_refund_consent_at' => $dispute->buyer_wallet_refund_consent_at?->toIso8601String(),
             'created_at' => $dispute->created_at?->toIso8601String(),

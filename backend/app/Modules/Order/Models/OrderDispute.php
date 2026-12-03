@@ -9,11 +9,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class OrderDispute extends Model
 {
-    protected $fillable = ['order_id', 'opened_by', 'resolved_by', 'status', 'reason', 'details', 'evidence_notes', 'resolution', 'resolution_note', 'buyer_wallet_refund_consent_at', 'resolved_at'];
+    protected $fillable = ['order_id', 'opened_by', 'resolved_by', 'status', 'reason', 'details', 'evidence_notes', 'evidence_media', 'resolution', 'resolution_note', 'buyer_wallet_refund_consent_at', 'resolved_at'];
 
     protected function casts(): array
     {
-        return ['evidence_notes' => 'array', 'buyer_wallet_refund_consent_at' => 'datetime', 'resolved_at' => 'datetime'];
+        return ['evidence_notes' => 'array', 'evidence_media' => 'array', 'buyer_wallet_refund_consent_at' => 'datetime', 'resolved_at' => 'datetime'];
     }
 
     public function order(): BelongsTo { return $this->belongsTo(Order::class); }

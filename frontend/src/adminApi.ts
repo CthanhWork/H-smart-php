@@ -158,14 +158,11 @@ export async function getAdminOrders(token: string, q = '', status = ''): Promis
   const params = new URLSearchParams(); if (q) params.set('q', q); if (status) params.set('status', status)
   return (await adminRequest<AdminPageResult<AdminOrder>>(`orders?${params}`, token)).data
 }
-export async function updateCodOrder(token: string, id: number, action: 'delivered' | 'carrier_settled' | 'seller_paid' | 'delivery_failed' | 'retry_delivery' | 'returned' | 'refund_deposit', reason?: string, evidence?: string, collectionType?: 'carrier' | 'direct'): Promise<AdminOrder> {
+export async function updateCodOrder(token: string, id: number, action: 'delivered' | 'carrier_settled' | 'delivery_failed' | 'retry_delivery' | 'returned' | 'refund_deposit', reason?: string, evidence?: string, collectionType?: 'carrier' | 'direct'): Promise<AdminOrder> {
   return (await adminRequest<AdminOrder>(`orders/${id}/cod`, token, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, ...(reason ? { reason } : {}), ...(evidence ? { evidence } : {}), ...(collectionType ? { collection_type: collectionType } : {}) }) })).data
 }
 export async function confirmOrderDelivery(token: string, id: number, evidence: string): Promise<AdminOrder> {
   return (await adminRequest<AdminOrder>(`orders/${id}/delivery-confirmation`, token, { method: 'POST', body: JSON.stringify({ evidence }) })).data
-}
-export async function releaseOrderToWallet(token: string, id: number, note: string): Promise<{ order_id: number; payout_status: string; wallet_credited_at: string }> {
-  return (await adminRequest<{ order_id: number; payout_status: string; wallet_credited_at: string }>(`orders/${id}/release-to-wallet`, token, { method: 'POST', body: JSON.stringify({ note }) })).data
 }
 export async function getAdminAuditLogs(token: string, page = 1, q = '', action = ''): Promise<{ data: AdminAuditLog[]; current_page: number; last_page: number; total: number }> {
   const params = new URLSearchParams({ page: String(page) })

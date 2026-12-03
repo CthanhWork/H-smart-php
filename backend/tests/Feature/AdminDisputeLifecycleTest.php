@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Modules\Admin\Http\Controllers\AdminDisputeController;
-use App\Modules\Admin\Http\Controllers\AdminOrderController;
 use App\Modules\Admin\Services\AdminAuditLogger;
 use App\Modules\Notification\Services\NotificationService;
 use App\Modules\Order\Actions\ReleaseEligibleOrderFundsAction;
@@ -17,8 +16,11 @@ use App\Modules\Wallet\Services\WalletLedger;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Testing\TestCase;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class AdminDisputeLifecycleTest extends TestCase
 {
@@ -38,7 +40,7 @@ class AdminDisputeLifecycleTest extends TestCase
         $this->artisan('migrate', ['--force' => true])->assertExitCode(0);
     }
 
-    public function test_admin_release_resolution_is_logged_notified_and_releases_once(): void
+    public function test_admin_release_resolution_is_logged_and_scheduler_pays_once(): void
     {
         [$admin, $buyer, $seller, $order, $dispute] = $this->fixture();
         $order->update(['delivered_at' => now()->subHours(50), 'release_eligible_at' => now()->subHours(2)]);
@@ -53,18 +55,18 @@ class AdminDisputeLifecycleTest extends TestCase
         );
 
         $this->assertSame('resolved', $dispute->fresh()->status);
-        $this->assertSame('eligible', $order->fresh()->payout_status);
+        $this->assertSame('awaiting_dispute_window', $order->fresh()->payout_status);
         $this->assertSame(1, $dispute->events()->count());
         $this->assertSame(1, DB::table('admin_audit_logs')->where('subject_type', 'order_dispute')->where('subject_id', $dispute->id)->count());
         $this->assertSame(2, DB::table('notifications')->where('type', 'order_dispute_resolved')->count());
         $this->assertSame('success', $response->getData(true)['status']);
 
         $release = app(ReleaseEligibleOrderFundsAction::class);
+        $this->assertSame(1, $release->execute(app(WalletLedger::class), app(NotificationService::class)));
         $this->assertSame(0, $release->execute(app(WalletLedger::class), app(NotificationService::class)));
-        $this->assertSame(0, $release->execute(app(WalletLedger::class), app(NotificationService::class)));
-        $this->assertSame(0, app(WalletLedger::class)->balance((int) $seller->id)['available']);
-        $this->assertSame(98_000, app(WalletLedger::class)->balance((int) $seller->id)['pending_release']);
-        $this->assertSame('eligible', $order->fresh()->payout_status);
+        $this->assertSame(98_000, app(WalletLedger::class)->balance((int) $seller->id)['available']);
+        $this->assertSame(0, app(WalletLedger::class)->balance((int) $seller->id)['pending_release']);
+        $this->assertSame('credited_to_wallet', $order->fresh()->payout_status);
     }
 
     public function test_dispute_resolution_does_not_shorten_the_48_hour_release_deadline(): void
@@ -120,7 +122,7 @@ class AdminDisputeLifecycleTest extends TestCase
             app(OrderDisputeController::class)->store($request, (int) $order->id, app(NotificationService::class));
             $this->fail('A second dispute must not be created while the first is unresolved.');
         } catch (ConflictHttpException $exception) {
-            $this->assertStringContainsString('đang mở hoặc chờ đối soát', $exception->getMessage());
+            $this->assertStringContainsString('chỉ được gửi khiếu nại một lần', $exception->getMessage());
         }
 
         $this->assertSame(1, OrderDispute::where('order_id', $order->id)->count());
@@ -128,48 +130,83 @@ class AdminDisputeLifecycleTest extends TestCase
         $this->assertSame('held', $order->fresh()->payout_status);
     }
 
-    public function test_admin_wallet_release_is_manual_and_idempotent(): void
+    public function test_buyer_can_record_wallet_refund_choice_when_opening_dispute(): void
     {
-        [$admin, , $seller, $order] = $this->fixture();
-        $order->update(['release_eligible_at' => now()->subSecond(), 'payout_status' => 'eligible']);
-        $order->disputes()->update(['status' => 'resolved']);
-        $ledger = app(WalletLedger::class);
-        $ledger->bookOrderEscrow($order, 'vnpay_mock');
-        $request = Request::create('/api/v1/admin/orders/'.$order->id.'/release-to-wallet', 'POST', ['note' => 'Đã rà soát thời hạn và đối soát.']);
-        $request->setUserResolver(fn () => $admin);
-        $response = app(AdminOrderController::class)->release($request, (int) $order->id, $ledger, app(AdminAuditLogger::class));
-        $this->assertSame('credited_to_wallet', $order->fresh()->payout_status);
-        $this->assertSame(98_000, $ledger->balance((int) $seller->id)['available']);
-        $this->assertSame(1, DB::table('admin_audit_logs')->where('action', 'order_funds_released_to_wallet')->count());
-        $retry = Request::create('/api/v1/admin/orders/'.$order->id.'/release-to-wallet', 'POST', ['note' => 'Gửi lại request lần hai.']);
-        $retry->setUserResolver(fn () => $admin);
+        [, $buyer, , $order] = $this->fixture(withDispute: false);
+        $request = Request::create('/api/v1/orders/'.$order->id.'/disputes', 'POST', [
+            'reason' => 'Hàng sai mô tả', 'details' => 'Sản phẩm nhận được khác đáng kể so với thông tin đăng bán.',
+            'accept_wallet_refund' => true,
+        ]);
+        $request->setUserResolver(fn () => $buyer);
+
+        $response = app(OrderDisputeController::class)->store($request, (int) $order->id, app(NotificationService::class));
+        $dispute = OrderDispute::where('order_id', $order->id)->firstOrFail();
+
+        $this->assertNotNull($dispute->buyer_wallet_refund_consent_at);
+        $this->assertSame(['opened', 'buyer_consented_wallet_refund'], $dispute->events()->orderBy('id')->pluck('action')->all());
+        $this->assertSame('held', $order->fresh()->payout_status);
+        $this->assertSame('success', $response->getData(true)['status']);
+    }
+
+    public function test_dispute_can_be_submitted_once_with_private_video_evidence(): void
+    {
+        [, $buyer, , $order] = $this->fixture(withDispute: false);
+        Storage::fake('local');
+        $video = UploadedFile::fake()->create('delivery-proof.mp4', 256, 'video/mp4');
+        $request = Request::create('/api/v1/orders/'.$order->id.'/disputes', 'POST', [
+            'reason' => 'Hàng sai mô tả', 'details' => 'Video cho thấy sản phẩm nhận được khác thông tin đăng bán.',
+        ], [], ['evidence_media' => [$video]]);
+        $request->setUserResolver(fn () => $buyer);
+
+        $response = app(OrderDisputeController::class)->store($request, (int) $order->id, app(NotificationService::class));
+        $dispute = OrderDispute::where('order_id', $order->id)->firstOrFail();
+        $media = $response->getData(true)['data']['evidence_media'][0];
+
+        $this->assertCount(1, Storage::disk('local')->allFiles('order-disputes/'.$order->id));
+        $this->assertSame('video/mp4', $media['mime_type']);
+        $this->assertStringEndsWith('/disputes/'.$dispute->id.'/evidence/0', $media['url']);
+
+        $download = app(OrderDisputeController::class)->evidence($request, (int) $order->id, (int) $dispute->id, 0);
+        $this->assertSame('video/mp4', $download->headers->get('Content-Type'));
+
+        $outsider = User::create(['username' => 'outsider', 'email' => 'outsider@example.test', 'password_hash' => 'unused']);
+        $outsideRequest = Request::create('/api/v1/orders/'.$order->id.'/disputes/'.$dispute->id.'/evidence/0', 'GET');
+        $outsideRequest->setUserResolver(fn () => $outsider);
         try {
-            app(AdminOrderController::class)->release($retry, (int) $order->id, $ledger, app(AdminAuditLogger::class));
-            $this->fail('Repeated admin release succeeded.');
-        } catch (ConflictHttpException) {
-            $this->assertSame(98_000, $ledger->balance((int) $seller->id)['available']);
+            app(OrderDisputeController::class)->evidence($outsideRequest, (int) $order->id, (int) $dispute->id, 0);
+            $this->fail('A user outside the order must not access its dispute evidence.');
+        } catch (NotFoundHttpException) {
+            $this->assertTrue(true);
+        }
+
+        $dispute->update(['status' => 'resolved']);
+        $retry = Request::create('/api/v1/orders/'.$order->id.'/disputes', 'POST', [
+            'reason' => 'Khiếu nại lần hai', 'details' => 'Thử gửi thêm khiếu nại cho cùng một đơn hàng.',
+        ]);
+        $retry->setUserResolver(fn () => $buyer);
+        try {
+            app(OrderDisputeController::class)->store($retry, (int) $order->id, app(NotificationService::class));
+            $this->fail('An order must accept only one dispute submission.');
+        } catch (ConflictHttpException $exception) {
+            $this->assertStringContainsString('chỉ được gửi khiếu nại một lần', $exception->getMessage());
+            $this->assertSame(1, OrderDispute::where('order_id', $order->id)->count());
         }
     }
 
-    public function test_admin_cannot_release_an_order_already_refunded_to_buyer(): void
+    public function test_scheduler_never_pays_a_refunded_order_again(): void
     {
-        [$admin, $buyer, $seller, $order, $dispute] = $this->fixture();
+        [$admin, $buyer, $seller, $order] = $this->fixture();
         $order->update(['payout_status' => 'refunded_to_wallet', 'release_eligible_at' => now()->subDay()]);
         $ledger = app(WalletLedger::class);
         $ledger->bookOrderEscrow($order, 'vnpay_mock');
         $ledger->refundOrderToBuyerWallet($order, (int) $admin->id, 'Đã chấp thuận hoàn cho người mua.');
-        $request = Request::create('/api/v1/admin/orders/'.$order->id.'/release-to-wallet', 'POST', ['note' => 'Thử giải ngân sau khi hoàn tiền.']);
-        $request->setUserResolver(fn () => $admin);
 
-        try {
-            app(AdminOrderController::class)->release($request, (int) $order->id, $ledger, app(AdminAuditLogger::class));
-            $this->fail('A refunded order must not be released to the seller.');
-        } catch (ConflictHttpException) {
-            $this->assertSame('refunded_to_wallet', $order->fresh()->payout_status);
-            $this->assertSame(0, $ledger->balance((int) $seller->id)['pending_release']);
-            $this->assertSame(0, $ledger->balance((int) $seller->id)['available']);
-            $this->assertSame(0, DB::table('wallet_transactions')->where('reference', 'ORDER_RELEASE_'.$order->id)->count());
-        }
+        $released = app(ReleaseEligibleOrderFundsAction::class)->execute($ledger, app(NotificationService::class));
+        $this->assertSame(0, $released);
+        $this->assertSame('refunded_to_wallet', $order->fresh()->payout_status);
+        $this->assertSame(0, $ledger->balance((int) $seller->id)['pending_release']);
+        $this->assertSame(0, $ledger->balance((int) $seller->id)['available']);
+        $this->assertSame(0, DB::table('wallet_transactions')->where('reference', 'ORDER_RELEASE_'.$order->id)->count());
     }
 
     public function test_buyer_cannot_open_dispute_after_release_deadline(): void
@@ -254,7 +291,7 @@ class AdminDisputeLifecycleTest extends TestCase
         $this->assertCount(2, $allResponse->getData(true)['data']['content']);
     }
 
-    private function fixture(string $paymentStatus = 'paid'): array
+    private function fixture(string $paymentStatus = 'paid', bool $withDispute = true): array
     {
         $admin = User::create(['username' => 'admin', 'email' => 'admin@example.test', 'password_hash' => 'unused', 'role' => 'admin']);
         $buyer = User::create(['username' => 'buyer', 'email' => 'buyer@example.test', 'password_hash' => 'unused']);
@@ -268,10 +305,10 @@ class AdminDisputeLifecycleTest extends TestCase
             'payout_status' => 'held', 'shipping_address_snapshot' => ['recipient_name' => 'B', 'phone' => '0900000000', 'address' => 'Test'],
             'expires_at' => now()->addDay(),
         ]);
-        $dispute = OrderDispute::create([
+        $dispute = $withDispute ? OrderDispute::create([
             'order_id' => $order->id, 'opened_by' => $buyer->id, 'status' => 'open',
             'reason' => 'Hàng sai mô tả', 'details' => 'Người mua đã gửi ảnh và mô tả đầy đủ.',
-        ]);
+        ]) : null;
 
         return [$admin, $buyer, $seller, $order, $dispute];
     }

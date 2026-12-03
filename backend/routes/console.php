@@ -47,8 +47,8 @@ Schedule::command('orders:expire-pending')->everyMinute()->withoutOverlapping();
 
 Artisan::command('orders:release-eligible', function (\App\Modules\Order\Actions\ReleaseEligibleOrderFundsAction $release, \App\Modules\Wallet\Services\WalletLedger $ledger, \App\Modules\Notification\Services\NotificationService $notifications) {
     $count = $release->execute($ledger, $notifications);
-    $this->info("Đã cập nhật {$count} đơn sang trạng thái chờ quản trị viên giải ngân.");
-})->purpose('Cập nhật danh sách đơn đủ điều kiện để quản trị viên giải ngân thủ công');
+    $this->info("Đã tự động ghi có tiền cho {$count} đơn đủ điều kiện.");
+})->purpose('Tự động giải ngân vào ví sau thời hạn bảo vệ và đối soát');
 
 Schedule::command('orders:release-eligible')->everyMinute()->withoutOverlapping();
 

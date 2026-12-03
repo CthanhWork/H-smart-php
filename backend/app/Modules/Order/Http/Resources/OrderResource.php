@@ -40,7 +40,8 @@ class OrderResource extends JsonResource
             ...($isBuyer ? ['can_open_dispute' => in_array($this->status, [Order::STATUS_SHIPPING, Order::STATUS_COMPLETED], true)
                 && $this->payment_status === 'paid' && $this->payout_status !== 'credited_to_wallet'
                 && $this->seller_paid_at === null && (! $this->release_eligible_at || $this->release_eligible_at->isFuture())
-                && $this->payout_status !== 'eligible' && ! $hasOpenDispute,
+                && $this->payout_status !== 'eligible'
+                && ! ($this->resource->relationLoaded('disputes') ? $this->disputes->isNotEmpty() : $this->disputes()->exists()),
                 'can_confirm_receipt' => ($this->status === Order::STATUS_SHIPPING
                     || ($this->status === Order::STATUS_COMPLETED && $this->payment_method === 'cod' && $this->buyer_confirmed_at === null))
                     && $this->payment_status === 'paid'
@@ -60,6 +61,10 @@ class OrderResource extends JsonResource
             'disputes' => $this->whenLoaded('disputes', fn () => $this->disputes->map(fn ($dispute) => [
                 'id' => $dispute->id, 'opened_by' => $dispute->opened_by, 'status' => $dispute->status,
                 'reason' => $dispute->reason, 'details' => $dispute->details, 'evidence_notes' => $dispute->evidence_notes,
+                'evidence_media' => collect($dispute->evidence_media ?? [])->values()->map(fn (array $media, int $index) => [
+                    'name' => $media['name'], 'mime_type' => $media['mime_type'], 'size' => $media['size'],
+                    'url' => '/api/v1/orders/'.$this->id.'/disputes/'.$dispute->id.'/evidence/'.$index,
+                ])->all(),
                 'resolution' => $dispute->resolution, 'resolution_note' => $dispute->resolution_note,
                 'buyer_wallet_refund_consent_at' => $dispute->buyer_wallet_refund_consent_at?->toIso8601String(),
                 'created_at' => $dispute->created_at?->toIso8601String(), 'resolved_at' => $dispute->resolved_at?->toIso8601String(),

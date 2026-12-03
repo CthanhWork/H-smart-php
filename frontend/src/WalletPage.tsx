@@ -12,7 +12,7 @@ type Props = { accessToken: string; navigate: (path: string) => void }
 const money = (amount: number) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount)
 const withdrawalStatus: Record<string, string> = { pending_review: 'Chờ duyệt', processing: 'Đang xử lý', reconciliation_pending: 'Chờ đối soát', rejected: 'Đã từ chối', failed: 'Thất bại, đã trả số dư', cancelled: 'Đã hủy', succeeded: 'Đã ghi nhận chi trả', succeeded_simulated: 'Đã ghi nhận chi trả' }
 const depositStatus: Record<string, string> = { pending: 'Chờ thanh toán', paid: 'Đã ghi có ví', failed: 'Thanh toán thất bại', cancelled: 'Đã hủy', expired: 'Đã hết hạn', reconciliation_required: 'Chờ quản trị viên đối soát' }
-const typeLabel: Record<string, string> = { vnpay_sandbox_deposit: 'Nạp ví qua VNPay', simulated_deposit: 'Nạp ví', withdrawal_hold: 'Giữ cho yêu cầu rút', withdrawal_rejected: 'Trả lại khoản giữ', withdrawal_failed: 'Trả lại khoản giữ', simulated_withdrawal_paid: 'Chi trả cho người bán', withdrawal_paid_manual: 'Chi trả cho người bán', listing_fee: 'Phí đăng tin', product_promotion: 'Gói ưu tiên tin' }
+const typeLabel: Record<string, string> = { vnpay_sandbox_deposit: 'Nạp ví qua VNPay', simulated_deposit: 'Nạp ví', wallet_order_payment: 'Thanh toán đơn hàng bằng ví', withdrawal_hold: 'Giữ cho yêu cầu rút', withdrawal_rejected: 'Trả lại khoản giữ', withdrawal_failed: 'Trả lại khoản giữ', simulated_withdrawal_paid: 'Chi trả cho người bán', withdrawal_paid_manual: 'Chi trả cho người bán', listing_fee: 'Phí đăng tin', product_promotion: 'Gói ưu tiên tin' }
 
 export default function WalletPage({ accessToken, navigate }: Props) {
   const [data, setData] = useState<WalletData | null>(null)

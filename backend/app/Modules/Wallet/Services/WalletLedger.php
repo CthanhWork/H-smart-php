@@ -131,6 +131,21 @@ class WalletLedger
         ], 'order', (int) $order->id, ['provider' => $provider, 'amount' => (int) $order->total_amount]);
     }
 
+    public function bookWalletOrder(Order $order): WalletTransaction
+    {
+        $sellerProceeds = (int) $order->product_amount - (int) $order->platform_fee;
+        if ($sellerProceeds < 0) {
+            throw new ConflictHttpException('Hoa hồng vượt tiền sản phẩm; không thể thanh toán đơn này bằng ví.');
+        }
+
+        return $this->post((int) $order->buyer_id, 'ORDER_WALLET_PAYMENT_'.$order->id, 'wallet_order_payment', [
+            ['user_id' => (int) $order->buyer_id, 'account_code' => 'available', 'amount' => -(int) $order->total_amount],
+            ['user_id' => (int) $order->seller_id, 'account_code' => 'pending_release', 'amount' => $sellerProceeds],
+            ['user_id' => null, 'account_code' => 'platform_revenue', 'amount' => (int) $order->platform_fee],
+            ['user_id' => null, 'account_code' => 'shipping_payable', 'amount' => (int) $order->shipping_fee],
+        ], 'order', (int) $order->id, ['amount' => (int) $order->total_amount]);
+    }
+
     public function bookCodDeposit(Order $order, string $provider): WalletTransaction
     {
         $deposit = (int) $order->cod_deposit_amount;
@@ -152,7 +167,7 @@ class WalletLedger
         $amount = max(0, ($order->payment_method === 'cod' ? $codGross : (int) $order->product_amount) - (int) $order->platform_fee);
         $escrowReference = $order->payment_method === 'cod' && (int) $order->cod_deposit_amount > 0
             ? 'ORDER_COD_DEPOSIT_'.$order->id
-            : 'ORDER_ESCROW_'.$order->id;
+            : ($order->payment_method === 'wallet' ? 'ORDER_WALLET_PAYMENT_'.$order->id : 'ORDER_ESCROW_'.$order->id);
         $escrow = WalletTransaction::query()->with('entries')->where('reference', $escrowReference)
             ->where('source_type', 'order')->where('source_id', $order->id)->where('status', 'posted')->first();
         $escrowAmount = (int) ($escrow?->entries

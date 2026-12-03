@@ -5,6 +5,7 @@ namespace App\Modules\Order\Actions;
 use App\Modules\Admin\Services\MarketplaceSettings;
 use App\Modules\Order\Models\Order;
 use App\Modules\Product\Models\Product;
+use App\Modules\Wallet\Services\WalletLedger;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
@@ -66,22 +67,27 @@ class CreateListedOrderAction
                     'platform_fee' => $fee,
                     'commission_rate' => $rate,
                     'total_amount' => $amount + $shippingFee,
-                    'status' => Order::STATUS_PENDING_PAYMENT,
+                    'status' => $paymentMethod === 'wallet' ? Order::STATUS_PAID : Order::STATUS_PENDING_PAYMENT,
                     'shipping_address_snapshot' => $address,
                     'expires_at' => now()->addMinutes(30),
                     'payment_provider' => $paymentMethod,
                     'payment_amount' => $paymentMethod === 'cod' ? $codDeposit : $amount + $shippingFee,
-                    'payment_status' => 'pending',
+                    'payment_status' => $paymentMethod === 'wallet' ? 'paid' : 'pending',
+                    'paid_at' => $paymentMethod === 'wallet' ? now() : null,
+                    'payment_paid_at' => $paymentMethod === 'wallet' ? now() : null,
                     'payment_method' => $paymentMethod,
                     'cod_deposit_percent' => $paymentMethod === 'cod' ? $depositPercent : null,
                     'cod_deposit_amount' => $codDeposit,
                     'cod_remaining_amount' => $paymentMethod === 'cod' ? $amount - $codDeposit : 0,
                     'policy_version' => config('services.marketplace.policy_version', 'commerce-v1'),
                     'policy_accepted_at' => now(),
-                    'payout_status' => 'not_ready',
+                    'payout_status' => $paymentMethod === 'wallet' ? 'awaiting_delivery' : 'not_ready',
                     'delivery_status' => $paymentMethod === 'cod' ? 'awaiting_shipment' : null,
                 ]);
-                $product->update(['status' => Product::STATUS_RESERVED]);
+                if ($paymentMethod === 'wallet') {
+                    app(WalletLedger::class)->bookWalletOrder($order);
+                }
+                $product->update(['status' => $paymentMethod === 'wallet' ? Product::STATUS_SOLD : Product::STATUS_RESERVED]);
                 DB::table('cart_items')->where('user_id', $buyerId)->where('product_id', $product->id)->delete();
 
                 return $order->load(['product.images', 'buyer', 'seller', 'statusHistory']);

@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1.7
 FROM python:3.9-slim
 
 WORKDIR /app
@@ -12,10 +13,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .
-RUN pip install --no-cache-dir --upgrade "pip<26" "setuptools<81" wheel packaging \
-    && pip install --no-cache-dir "numpy<2" \
-    && pip install --no-cache-dir --extra-index-url https://download.pytorch.org/whl/cpu torch==2.1.2+cpu torchvision==0.16.2+cpu \
-    && pip install --no-cache-dir -r requirements.txt
+RUN --mount=type=cache,target=/root/.cache/pip,sharing=locked \
+    pip install --upgrade "pip<26" "setuptools<81" wheel packaging \
+    && pip install "numpy<2" \
+    && pip install --extra-index-url https://download.pytorch.org/whl/cpu torch==2.1.2+cpu torchvision==0.16.2+cpu \
+    && pip install -r requirements.txt
 
 COPY app ./app
 COPY models/household_yolo26n_best.pt ./models/household_yolo26n_best.pt
