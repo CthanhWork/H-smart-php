@@ -94,14 +94,22 @@ function App() {
   const [tokens, setTokens] = useState<Tokens | null>(null)
   const currentRefreshToken = tokens?.refreshToken ?? null
   const [restoringSession, setRestoringSession] = useState(() => Boolean(storedRefreshToken()))
+  const [sessionRestoreError, setSessionRestoreError] = useState('')
+  const [sessionRestoreAttempt, setSessionRestoreAttempt] = useState(0)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(Boolean(verificationToken))
 
   useEffect(() => {
     const refreshToken = storedRefreshToken()
-    if (!refreshToken || sessionRestoreAttempted.current) return
+    if (!refreshToken) {
+      setRestoringSession(false)
+      return
+    }
+    if (sessionRestoreAttempted.current) return
     sessionRestoreAttempted.current = true
+    setRestoringSession(true)
+    setSessionRestoreError('')
     api<Tokens>('refresh', { method: 'POST', body: JSON.stringify({ refreshToken }) })
       .then((result) => {
         saveRefreshToken(result.data.refreshToken)
@@ -109,10 +117,11 @@ function App() {
       })
       .catch((cause: Error & { status?: number }) => {
         if (cause.status === 401 || cause.status === 403 || cause.status === 422) saveRefreshToken(null)
-        setError(cause.message)
+        if (cause.status === 401 || cause.status === 403 || cause.status === 422) setError(cause.message)
+        else setSessionRestoreError(cause.message)
       })
       .finally(() => setRestoringSession(false))
-  }, [])
+  }, [sessionRestoreAttempt])
 
   useEffect(() => {
     if (!currentRefreshToken) return
@@ -346,7 +355,9 @@ function App() {
     </section>
   const content = restoringSession
     ? <main className="mx-auto flex min-h-[55vh] max-w-frame items-center justify-center px-4"><p className="text-sm text-black/55" role="status">Đang khôi phục phiên đăng nhập…</p></main>
-    : pageContent ?? (path === '/' ? <HomePage isAuthenticated={Boolean(tokens)} accessToken={tokens?.accessToken ?? ''} navigate={navigate} /> : authContent)
+    : sessionRestoreError && storedRefreshToken()
+      ? <main className="mx-auto grid min-h-[55vh] max-w-frame place-items-center px-4 py-10"><section className="w-full max-w-lg rounded-2xl border border-amber-200 bg-white p-6 text-center shadow-sm"><h1 className="text-xl font-bold">Chưa khôi phục được phiên đăng nhập</h1><p className="mt-3 text-sm text-black/60">Có thể kết nối đang gián đoạn. Phiên của bạn vẫn được giữ; trạng thái thanh toán đã được máy chủ ghi nhận riêng.</p><p className="mt-2 text-sm text-amber-800" role="status">{sessionRestoreError}</p><div className="mt-5 flex flex-wrap justify-center gap-2"><Button onClick={() => { sessionRestoreAttempted.current = false; setSessionRestoreError(''); setRestoringSession(true); setSessionRestoreAttempt((attempt) => attempt + 1) }}>Thử khôi phục lại</Button><Button variant="outline" onClick={() => { saveRefreshToken(null); setSessionRestoreError(''); setError(''); navigate('/login') }}>Đăng nhập lại</Button></div></section></main>
+      : pageContent ?? (path === '/' ? <HomePage isAuthenticated={Boolean(tokens)} accessToken={tokens?.accessToken ?? ''} navigate={navigate} /> : authContent)
 
   if (isAdmin) return <div className="font-vietnamese min-h-screen bg-slate-100 text-slate-900">{restoringSession ? <main className="grid min-h-screen place-items-center"><p role="status" className="text-sm text-slate-600">Đang xác thực phiên quản trị…</p></main> : pageContent}</div>
 
