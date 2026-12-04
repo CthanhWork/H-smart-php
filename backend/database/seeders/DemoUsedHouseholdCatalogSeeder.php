@@ -26,11 +26,11 @@ class DemoUsedHouseholdCatalogSeeder extends Seeder
         $catalog = json_decode(File::get(database_path('seeders/data/household_demo_catalog.json')), true, flags: JSON_THROW_ON_ERROR);
         $manifestPath = database_path('seeders/assets/manifest.json');
         if (! File::exists($manifestPath)) {
-            throw new RuntimeException('Thiếu thư viện ảnh demo. Hãy tạo assets trước khi chạy seeder.');
+            throw new RuntimeException('Thiếu thư viện ảnh tham khảo. Hãy tạo thư viện ảnh trước khi chạy seeder.');
         }
         $manifest = json_decode(File::get($manifestPath), true, flags: JSON_THROW_ON_ERROR);
         if (count($catalog['categories']) !== 20 || count($manifest['categories'] ?? []) !== 20) {
-            throw new RuntimeException('Bộ dữ liệu demo phải có đúng 20 danh mục.');
+            throw new RuntimeException('Bộ dữ liệu phải có đúng 20 danh mục.');
         }
         $imageHashes = [];
         foreach ($catalog['categories'] as $category) {
@@ -42,7 +42,7 @@ class DemoUsedHouseholdCatalogSeeder extends Seeder
             }
         }
         if (count(array_unique($imageHashes)) !== self::SELLER_COUNT * count($catalog['categories'])) {
-            throw new RuntimeException('Ảnh demo phải khác nhau trên toàn bộ 20 danh mục.');
+            throw new RuntimeException('Ảnh phải khác nhau trên toàn bộ 20 danh mục.');
         }
 
         $password = $this->demoPassword();
@@ -50,7 +50,7 @@ class DemoUsedHouseholdCatalogSeeder extends Seeder
         $sellers = [];
         $legacySeller = User::where('email', 'seller@hsmart.local')->first();
 
-        // Drop only generated legacy demo rows left by the previous development seeder.
+        // Hide only generated legacy sample rows left by the previous catalog seeder.
         // Keep every unrelated seller and listing intact.
         Product::where('title', 'not like', '[DEMO-%')
             ->whereIn('seller_id', User::query()->where(function ($query): void {
@@ -68,7 +68,7 @@ class DemoUsedHouseholdCatalogSeeder extends Seeder
             $seller = User::where('email', $email)->first();
 
             // Reuse the repository's dedicated local sample seller, if present, so
-            // upgrading an existing development database still has 20 demo sellers.
+            // upgrading an existing development database still has 20 sellers.
             if (! $seller && $sellerIndex === 0 && $legacySeller) {
                 $legacySeller->email = $email;
                 $legacySeller->save();
@@ -99,8 +99,8 @@ class DemoUsedHouseholdCatalogSeeder extends Seeder
         fclose($csv);
         @chmod($accountFile, 0600);
 
-        // Retire only the old, dedicated local sample seller's previous 20 listings.
-        // The account itself has been repurposed as demo seller #01 above.
+        // Retire only the old, dedicated local sample seller's previous listings.
+        // The account itself has been repurposed as seller #01 above.
         if ($legacySeller) {
             Product::where('seller_id', $legacySeller->id)
                 ->where('title', 'not like', '[DEMO-%')
@@ -108,16 +108,31 @@ class DemoUsedHouseholdCatalogSeeder extends Seeder
                 ->update(['status' => Product::STATUS_HIDDEN, 'updated_at' => now()]);
         }
 
-        // Retire older generated demo title schemes. The desired 400 records are
-        // reactivated below; stale demo records stay hidden to preserve references.
-        Product::where('title', 'like', '[DEMO-%')
-            ->where('status', '!=', Product::STATUS_HIDDEN)
-            ->update(['status' => Product::STATUS_HIDDEN, 'updated_at' => now()]);
-
         $categories = [];
         foreach ($catalog['categories'] as $categoryData) {
             $category = Category::updateOrCreate(['slug' => $categoryData['slug']], ['name' => $categoryData['name']]);
             $categories[] = [$category, $categoryData];
+        }
+
+        $expectedPairs = [];
+        foreach ($categories as $categoryIndex => [, $categoryData]) {
+            foreach ($sellers as $sellerIndex => $seller) {
+                $model = $categoryData['models'][$sellerIndex % count($categoryData['models'])];
+                $title = sprintf('%s · %02d', $model, $sellerIndex + 1);
+                $expectedPairs[$seller->id.'|'.$title] = true;
+            }
+        }
+        $existingProducts = Product::whereIn('seller_id', collect($sellers)->pluck('id'))
+            ->whereIn('status', [Product::STATUS_ACTIVE, Product::STATUS_PENDING_REVIEW, Product::STATUS_DRAFT])
+            ->orderBy('id')->get();
+        $seenPairs = [];
+        foreach ($existingProducts as $existingProduct) {
+            $pair = $existingProduct->seller_id.'|'.$existingProduct->title;
+            if (! isset($expectedPairs[$pair]) || isset($seenPairs[$pair])) {
+                $existingProduct->update(['status' => Product::STATUS_HIDDEN]);
+                continue;
+            }
+            $seenPairs[$pair] = true;
         }
 
         $publicDisk = Storage::disk('public');
@@ -130,7 +145,7 @@ class DemoUsedHouseholdCatalogSeeder extends Seeder
                     throw new RuntimeException('Ảnh demo thiếu hoặc sai checksum: '.$image['file']);
                 }
 
-                $publicPath = 'demo-household/'.$image['file'];
+                $publicPath = 'used-household/'.$image['file'];
                 if (! $publicDisk->exists($publicPath)) {
                     $stream = fopen($sourcePath, 'rb');
                     $publicDisk->put($publicPath, $stream);
@@ -138,7 +153,7 @@ class DemoUsedHouseholdCatalogSeeder extends Seeder
                 }
 
                 $model = $categoryData['models'][$sellerIndex % count($categoryData['models'])];
-                $title = sprintf('[DEMO-%02d-%02d] %s %02d', $sellerIndex + 1, $categoryIndex + 1, $model, $sellerIndex + 1);
+                $title = sprintf('%s · %02d', $model, $sellerIndex + 1);
                 $priceSpan = $categoryData['max_price'] - $categoryData['min_price'] + 1;
                 $price = $categoryData['min_price'] + (($sellerIndex * 137 + $categoryIndex * 83) % $priceSpan);
                 $condition = ['good', 'fair', 'like_new'][($sellerIndex + $categoryIndex) % 3];
@@ -146,7 +161,11 @@ class DemoUsedHouseholdCatalogSeeder extends Seeder
                 $product = Product::firstOrNew(['seller_id' => $seller->id, 'title' => $title]);
                 $product->fill([
                     'category_id' => $category->id,
-                    'description' => $catalog['disclaimer'].' Tên, thông số và giá chỉ phục vụ bản demo; người bán cần thay bằng thông tin thật trước khi giao dịch.',
+                    'description' => sprintf(
+                        '%s đã qua sử dụng. Vui lòng nhắn người bán để hỏi thêm về tình trạng hoạt động, thông số, phụ kiện đi kèm và thời gian xem hàng. %s',
+                        $categoryData['name'],
+                        $catalog['listing_notice'],
+                    ),
                     'price' => $price,
                     'condition' => $condition,
                     'negotiable' => $negotiable,

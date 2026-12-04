@@ -1,6 +1,5 @@
 {
   "schema_version": 1,
-  "disclaimer": "DỮ LIỆU MINH HỌA: sản phẩm, tình trạng, giá và người bán là dữ liệu demo. Ảnh được lấy từ kho ảnh mở và chỉ mang tính minh họa, không mô tả chính xác món hàng được rao bán.",
   "categories": [
     {
       "slug": "do-cu-quat-dien",
@@ -11,11 +10,11 @@
         "ventilator"
       ],
       "models": [
-        "Quạt đứng Panasonic",
-        "Quạt bàn Senko",
-        "Quạt lửng Mitsubishi",
-        "Quạt treo tường Asia",
-        "Quạt hộp Toshiba"
+        "Quạt đứng",
+        "Quạt bàn",
+        "Quạt lửng",
+        "Quạt treo tường",
+        "Quạt hộp"
       ],
       "min_price": 120000,
       "max_price": 850000,
@@ -36,11 +35,11 @@
         "ricecooker"
       ],
       "models": [
-        "Nồi cơm điện Sharp",
-        "Nồi cơm điện Toshiba",
-        "Nồi cơm điện Panasonic",
-        "Nồi cơm điện Sunhouse",
-        "Nồi cơm điện Cuckoo"
+        "Nồi cơm điện gia đình",
+        "Nồi cơm điện lòng rời",
+        "Nồi cơm điện nắp gài",
+        "Nồi cơm điện nắp rời",
+        "Nồi cơm điện dung tích nhỏ"
       ],
       "min_price": 180000,
       "max_price": 1250000
@@ -54,11 +53,11 @@
         "fridge"
       ],
       "models": [
-        "Tủ lạnh Aqua",
-        "Tủ lạnh Panasonic",
-        "Tủ lạnh Samsung",
-        "Tủ lạnh Toshiba",
-        "Tủ lạnh mini Midea"
+        "Tủ lạnh ngăn đá trên",
+        "Tủ lạnh ngăn đá dưới",
+        "Tủ lạnh hai cánh",
+        "Tủ lạnh side by side",
+        "Tủ lạnh mini"
       ],
       "min_price": 950000,
       "max_price": 6500000,
@@ -80,11 +79,11 @@
         "washer"
       ],
       "models": [
-        "Máy giặt cửa trên LG",
-        "Máy giặt Electrolux",
-        "Máy giặt Toshiba",
-        "Máy giặt Panasonic",
-        "Máy giặt mini Sanyo"
+        "Máy giặt cửa trên",
+        "Máy giặt cửa trước",
+        "Máy giặt lồng đứng",
+        "Máy giặt lồng ngang",
+        "Máy giặt mini"
       ],
       "min_price": 1200000,
       "max_price": 6200000
@@ -98,11 +97,11 @@
         "vacuum"
       ],
       "models": [
-        "Máy hút bụi Electrolux",
-        "Máy hút bụi Panasonic",
-        "Máy hút bụi cầm tay Deerma",
-        "Máy hút bụi Hitachi",
-        "Máy hút bụi mini Xiaomi"
+        "Máy hút bụi dạng đứng",
+        "Máy hút bụi dạng hộp",
+        "Máy hút bụi cầm tay",
+        "Máy hút bụi công suất lớn",
+        "Máy hút bụi mini"
       ],
       "min_price": 250000,
       "max_price": 2200000
@@ -116,11 +115,11 @@
         "microwave oven"
       ],
       "models": [
-        "Lò vi sóng Sharp",
-        "Lò vi sóng Electrolux",
-        "Lò vi sóng Panasonic",
-        "Lò vi sóng Toshiba",
-        "Lò vi sóng Samsung"
+        "Lò vi sóng cơ",
+        "Lò vi sóng điện tử",
+        "Lò vi sóng có nướng",
+        "Lò vi sóng dung tích nhỏ",
+        "Lò vi sóng gia đình"
       ],
       "min_price": 450000,
       "max_price": 2600000,
@@ -138,11 +137,11 @@
         "food processor"
       ],
       "models": [
-        "Máy xay Philips",
-        "Máy xay Panasonic",
-        "Máy xay Sunhouse",
-        "Máy xay cầm tay Braun",
-        "Máy xay đa năng Toshiba"
+        "Máy xay sinh tố để bàn",
+        "Máy xay sinh tố cầm tay",
+        "Máy xay đa năng",
+        "Máy xay thực phẩm",
+        "Máy xay mini"
       ],
       "min_price": 150000,
       "max_price": 1150000
@@ -156,11 +155,11 @@
         "electric kettle"
       ],
       "models": [
-        "Ấm siêu tốc Lock&Lock",
-        "Ấm siêu tốc Sunhouse",
-        "Ấm inox Philips",
-        "Ấm siêu tốc Panasonic",
-        "Ấm siêu tốc Sharp"
+        "Ấm siêu tốc inox",
+        "Ấm siêu tốc thân nhựa",
+        "Ấm siêu tốc dung tích nhỏ",
+        "Ấm đun nước điện",
+        "Ấm siêu tốc gia đình"
       ],
       "min_price": 90000,
       "max_price": 650000,
@@ -180,11 +179,11 @@
         "gas cooker"
       ],
       "models": [
-        "Bếp gas đôi Rinnai",
-        "Bếp từ đơn Kangaroo",
-        "Bếp hồng ngoại Sanaky",
-        "Bếp gas mini Namilux",
-        "Bếp điện từ Sunhouse"
+        "Bếp gas đôi",
+        "Bếp gas đơn",
+        "Bếp từ đơn",
+        "Bếp hồng ngoại",
+        "Bếp điện gia đình"
       ],
       "min_price": 250000,
       "max_price": 2100000,
@@ -205,11 +204,11 @@
         "dining room table"
       ],
       "models": [
-        "Bộ bàn ăn gỗ 4 ghế",
+        "Bộ bàn ăn 4 ghế",
         "Bàn ăn mặt kính",
-        "Bộ bàn ăn nhỏ 2 ghế",
+        "Bộ bàn ăn nhỏ",
         "Bàn ăn gấp gọn",
-        "Bàn ăn gỗ cao su"
+        "Bàn ăn gia đình"
       ],
       "min_price": 450000,
       "max_price": 4200000,
@@ -229,11 +228,11 @@
         "study table"
       ],
       "models": [
-        "Bàn học gỗ công nghiệp",
-        "Bàn làm việc chữ L",
         "Bàn học có ngăn kéo",
-        "Bàn gấp chân sắt",
-        "Bàn máy tính cũ"
+        "Bàn làm việc chữ L",
+        "Bàn học nhỏ gọn",
+        "Bàn làm việc tại nhà",
+        "Bàn máy tính"
       ],
       "min_price": 250000,
       "max_price": 2200000
@@ -248,11 +247,11 @@
         "armoire"
       ],
       "models": [
-        "Tủ quần áo gỗ 2 cánh",
-        "Tủ nhựa 3 cánh",
-        "Tủ vải khung thép",
-        "Tủ quần áo gỗ công nghiệp",
-        "Tủ quần áo cửa lùa"
+        "Tủ quần áo 2 cánh",
+        "Tủ quần áo 3 cánh",
+        "Tủ quần áo dạng vải",
+        "Tủ quần áo cửa lùa",
+        "Tủ quần áo gia đình"
       ],
       "min_price": 350000,
       "max_price": 4200000
@@ -268,10 +267,10 @@
       ],
       "models": [
         "Giường gỗ đơn",
-        "Giường sắt 1m6",
-        "Nệm cao su tổng hợp",
-        "Nệm lò xo đôi",
-        "Giường gỗ công nghiệp"
+        "Giường sắt đôi",
+        "Nệm đơn",
+        "Nệm lò xo",
+        "Giường ngủ gia đình"
       ],
       "min_price": 450000,
       "max_price": 5200000,
@@ -291,10 +290,10 @@
         "floor lamp"
       ],
       "models": [
-        "Đèn bàn LED Rạng Đông",
-        "Đèn bàn học chống cận",
+        "Đèn bàn học",
+        "Đèn bàn làm việc",
         "Đèn ngủ để bàn",
-        "Đèn cây đứng phòng khách",
+        "Đèn đứng phòng khách",
         "Đèn bàn kim loại"
       ],
       "min_price": 80000,
@@ -317,11 +316,11 @@
         "saucepan"
       ],
       "models": [
-        "Bộ nồi inox 3 chiếc",
-        "Chảo chống dính Sunhouse",
-        "Nồi áp suất cơ",
-        "Nồi gang gia đình",
-        "Bộ nồi nhôm dày"
+        "Bộ nồi inox",
+        "Chảo chống dính",
+        "Nồi áp suất",
+        "Nồi gang",
+        "Bộ nồi gia đình"
       ],
       "min_price": 100000,
       "max_price": 1500000,
@@ -343,10 +342,10 @@
         "reverse osmosis"
       ],
       "models": [
-        "Máy lọc nước Kangaroo",
-        "Máy lọc nước Karofi",
+        "Máy lọc nước gia đình",
+        "Máy lọc nước RO",
         "Máy lọc nước để bàn",
-        "Máy lọc nước RO Sunhouse",
+        "Máy lọc nước nhiều lõi",
         "Máy lọc nước nóng lạnh"
       ],
       "min_price": 650000,
@@ -372,11 +371,11 @@
         "hot water cylinder"
       ],
       "models": [
-        "Máy nước nóng Ariston",
-        "Máy nước nóng Panasonic",
-        "Bình nóng lạnh Ferroli",
-        "Máy nước nóng trực tiếp Centon",
-        "Bình nước nóng Rossi"
+        "Máy nước nóng trực tiếp",
+        "Bình nước nóng gián tiếp",
+        "Máy nước nóng có bình chứa",
+        "Bình nước nóng gia đình",
+        "Máy nước nóng nhà tắm"
       ],
       "min_price": 550000,
       "max_price": 3400000,
@@ -399,11 +398,11 @@
         "aircon"
       ],
       "models": [
-        "Điều hòa Daikin 9000 BTU",
-        "Điều hòa Panasonic 1 HP",
-        "Điều hòa LG Inverter",
-        "Điều hòa Casper 1 chiều",
-        "Máy lạnh Toshiba cũ"
+        "Điều hòa treo tường",
+        "Điều hòa một chiều",
+        "Điều hòa hai chiều",
+        "Điều hòa cửa sổ",
+        "Máy lạnh gia đình"
       ],
       "min_price": 2200000,
       "max_price": 9500000,
@@ -423,10 +422,10 @@
         "shoerack"
       ],
       "models": [
-        "Kệ giày gỗ 3 tầng",
+        "Kệ giày 3 tầng",
         "Tủ giày 2 cánh",
         "Kệ giày inox",
-        "Tủ giày thông minh",
+        "Tủ giày gia đình",
         "Kệ giày lắp ghép"
       ],
       "min_price": 120000,
@@ -445,11 +444,11 @@
         "sewingmachine"
       ],
       "models": [
-        "Máy may Brother",
-        "Máy may mini Juki",
-        "Máy may Singer",
-        "Máy may gia đình Janome",
-        "Máy may cơ Butterfly"
+        "Máy may gia đình",
+        "Máy may cơ",
+        "Máy may mini",
+        "Máy may bàn",
+        "Máy may điện"
       ],
       "min_price": 550000,
       "max_price": 4800000,
@@ -458,5 +457,6 @@
         "household sewing machine"
       ]
     }
-  ]
+  ],
+  "listing_notice": "Ảnh tham khảo từ kho ảnh mở, chưa được đối chiếu với món hàng cụ thể. Giá, tình trạng, thông số và hàng còn sẵn cần được người bán xác nhận, cập nhật trước khi giao dịch."
 }

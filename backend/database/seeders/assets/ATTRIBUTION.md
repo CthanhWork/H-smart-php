@@ -1,6 +1,6 @@
 # Image attribution
 
-Product photos are illustrative demo images. Each file is locally bundled from Openverse results; verify each source and license before redistributing the bundle.
+These are reference images from Openverse, not photographs verified against the specific goods in these listings. Ask sellers to replace them with current item photos before accepting real purchases. Attribution and license details are listed for every image below.
 
 ## Quạt điện
 
