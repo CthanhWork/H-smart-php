@@ -46,4 +46,17 @@ class AssistantOwnershipTest extends TestCase
             $this->assertSame([AssistantConversation::class], $exception->getModel() ? [$exception->getModel()] : []);
         }
     }
+
+    public function test_product_context_does_not_capture_knowledge_or_general_questions(): void
+    {
+        $controller = app(AssistantController::class);
+        $method = new \ReflectionMethod($controller, 'looksLikeProductSearch');
+        $context = ['product_ids' => [1, 2]];
+        foreach (['Cách đăng bán sản phẩm?', 'H-Smart là gì?', 'dat coc COD bao nhieu?', 'Giải thích quang hợp', 'Sản phẩm cần được duyệt thế nào?'] as $question) {
+            $this->assertFalse($method->invoke($controller, $question, null, $context), $question);
+        }
+        foreach (['Tìm bàn học dưới 500 nghìn', 'Cho mình xem cái thứ hai', 'Chỉ lấy hàng còn tốt', 'Xem thêm'] as $question) {
+            $this->assertTrue($method->invoke($controller, $question, null, $context), $question);
+        }
+    }
 }

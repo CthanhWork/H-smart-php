@@ -20,6 +20,7 @@ RUN --mount=type=cache,target=/root/.cache/pip,sharing=locked \
     && pip install -r requirements.txt
 
 COPY app ./app
+COPY knowledge /knowledge
 COPY models/household_yolo26n_best.pt ./models/household_yolo26n_best.pt
 
 EXPOSE 8000

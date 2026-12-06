@@ -6,6 +6,8 @@ use App\Modules\Admin\Services\MarketplaceSettings;
 use App\Modules\Product\Models\Product;
 use App\Modules\Product\Models\ProductPromotion;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Str;
+use App\Modules\Product\Models\Category;
 
 class ProductSearch
 {
@@ -15,9 +17,31 @@ class ProductSearch
             ->with(['images', 'category', 'seller:id,username,full_name', 'currentPromotion', 'nextPromotion']);
 
         if ($keyword = trim((string) $keyword)) {
+            $precise = (bool) ($filters['precise'] ?? false);
+            $titleKeyword = $keyword;
+            if ($precise) {
+                $normalized = Str::ascii(mb_strtolower($keyword));
+                $categories = Category::query()->get(['id', 'name'])->filter(function ($category) use ($normalized) {
+                    $name = Str::ascii(mb_strtolower($category->name));
+                    return $name === $normalized || str_starts_with($name, $normalized.' ');
+                });
+                $categoryIds = $categories->pluck('id')->all();
+                if ($categoryIds) {
+                    $query->whereIn('category_id', $categoryIds);
+                    $titleKeyword = implode(' ', array_slice(explode(' ', $categories->first()->name), 0, count(explode(' ', $keyword))));
+                }
+            }
             $escaped = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower($keyword));
             $like = '%'.$escaped.'%';
-            $query->where(function (Builder $search) use ($like): void {
+            if ($precise) {
+                    $titleEscaped = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $titleKeyword);
+                    $query->where(function (Builder $search) use ($titleKeyword, $titleEscaped): void {
+                        $search->whereRaw('LOWER(title) = ?', [mb_strtolower($titleKeyword)])
+                            ->orWhereRaw("LOWER(title) LIKE ? ESCAPE '!'", [mb_strtolower($titleEscaped).' %'])
+                            ->orWhereRaw("title LIKE ? ESCAPE '!'", [$titleEscaped.' %']);
+                    });
+                $query->orderByRaw('CASE WHEN LOWER(title) = ? THEN 0 WHEN LOWER(title) LIKE ? ESCAPE \'!\' THEN 1 ELSE 2 END', [mb_strtolower($keyword), $escaped.' %']);
+            } else $query->where(function (Builder $search) use ($like): void {
                 $search->whereRaw("LOWER(title) LIKE ? ESCAPE '!'", [$like])
                     ->orWhereRaw("LOWER(description) LIKE ? ESCAPE '!'", [$like])
                     ->orWhereHas('category', fn (Builder $category) => $category->whereRaw("LOWER(name) LIKE ? ESCAPE '!'", [$like]));

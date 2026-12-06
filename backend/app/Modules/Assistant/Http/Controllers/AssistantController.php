@@ -101,7 +101,7 @@ class AssistantController
         $orderId = $conversation ? $this->requestedOrderId($text, $conversation) : null;
         $orderResult = $orderId === null ? null : $this->answerOrderQuestion($orderId, $userId);
         $userMessage = $conversation?->messages()->create(['role' => 'user', 'content' => $text]);
-        if ($this->looksLikeProductSearch($text, $conversation, (array) ($data['search_context'] ?? []))) {
+        if ($orderId === null && $this->looksLikeProductSearch($text, $conversation, (array) ($data['search_context'] ?? []))) {
             $result = $this->searchProducts($text, $conversation, $ai, (array) ($data['search_context'] ?? []));
             $assistantMessage = $conversation?->messages()->create([
                 'role' => 'assistant', 'content' => $result['content'], 'citations' => [], 'structured_data' => $result,
@@ -161,10 +161,16 @@ class AssistantController
     private function looksLikeProductSearch(string $text, ?AssistantConversation $conversation, array $clientContext = []): bool
     {
         $normalized = Str::ascii(mb_strtolower($text));
-        if (preg_match('/\b(phi|thanh toan|giai ngan|chinh sach|hoan tien|van chuyen|rut tien|so du)\b/', $normalized)) return false;
-        return (bool) preg_match('/\b(tim|kiem|san pham|loai|cai thu|re hon|gia thap|con tot|nhu moi|duoi|tren|nghin|trieu)\b/', $normalized)
-            || (bool) $conversation?->search_context
-            || (bool) ($clientContext['product_ids'] ?? []);
+        if (preg_match('/^(ban|ghe|tu|giuong|den|quat|noi|may)(\s+(hoc|an|lam viec|ngu|dien|lanh|giat|com|ao|sach|ban))*[?.!]?$/', trim($normalized))) return true;
+        if (preg_match('/\b(phi|thanh toan|giai ngan|chinh sach|hoan tien|van chuyen|rut tien|so du|dang ban|dang tin|dang nhap|dang ky|khieu nai|dat coc|cod|vnpay|vietqr|48 gio|huy don)\b/', $normalized)) return false;
+        // Questions about using the marketplace belong to the knowledge/API flow.
+        if (preg_match('/\b(cach|huong dan|lam sao|the nao|la gi|tai sao|vi sao)\b/', $normalized)) return false;
+        if (preg_match('/\b(tim|kiem|re hon|gia thap|con tot|nhu moi)\b/', $normalized)
+            || preg_match('/\b(duoi|tren|tu|toi da)\s*\d|\d[\d.,]*\s*(nghin|ngan|trieu|k)\b/', $normalized)
+            || preg_match('/\b(co|xem|mua|goi y)\b.*\b(san pham|loai|hang|ban|ghe|tu|giuong|may|noi|den|quat)\b/', $normalized)) return true;
+
+        $hasSearchContext = (bool) $conversation?->search_context || (bool) ($clientContext['product_ids'] ?? []);
+        return $hasSearchContext && (bool) preg_match('/\b(cai|mon|san pham)\s+(thu\s+)?(\d+|nhat|nhi|hai|ba)\b|\b(loai khac|them san pham|xem them|chi lay|loc theo)\b/', $normalized);
     }
 
     private function searchProducts(string $text, ?AssistantConversation $conversation, AiServiceClient $ai, array $clientContext = []): array
@@ -187,14 +193,14 @@ class AssistantController
                 ->with(['images', 'category', 'seller:id,username,full_name'])->first() : null;
             $products = $selected ? collect([$selected]) : collect();
         } else {
-            $products = app(ProductSearch::class)->query($filters, $keyword)->limit(6)->get();
+            $products = app(ProductSearch::class)->query([...$filters, 'precise' => true], $keyword)->limit(3)->get();
         }
 
         $snapshots = ProductResource::collection($products)->resolve();
         $productIds = $products->pluck('id')->map(fn ($id) => (int) $id)->all();
         $content = $products->isEmpty()
             ? 'Mình chưa tìm thấy sản phẩm phù hợp. Bạn có thể nới khoảng giá hoặc bỏ bớt điều kiện rồi thử lại.'
-            : 'Mình tìm thấy '.count($snapshots).' sản phẩm đang được duyệt và còn bán. Giá và trạng thái được kiểm tra trực tiếp từ danh sách hiện tại.';
+            : 'Gợi ý '.count($snapshots).' sản phẩm phù hợp'.($keyword !== '' ? ' với “'.$keyword.'”' : '').'. Bạn có thể chọn một món hoặc yêu cầu đổi khoảng giá, tình trạng.';
         if ($conversation) $conversation->update(['search_context' => ['filters' => $filters, 'keyword' => $keyword, 'product_ids' => $productIds, 'updated_at' => now()->toIso8601String()]]);
         return [
             'content' => $content,
