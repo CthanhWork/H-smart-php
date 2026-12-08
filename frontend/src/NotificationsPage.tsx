@@ -18,7 +18,7 @@ export default function NotificationsPage({ accessToken, navigate }: Props) {
   const load = useCallback(async () => {
     setLoading(true); setError('')
     try {
-      const result = await notificationRequest<NotificationList>(`/?page=${page}&per_page=30`, accessToken)
+      const result = await notificationRequest<NotificationList>(`?page=${page}&per_page=30`, accessToken)
       setItems(result.data.items)
       setLastPage(result.data.last_page)
       setTotal(result.data.total)
