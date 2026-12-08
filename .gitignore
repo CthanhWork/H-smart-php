@@ -32,6 +32,7 @@ tmp/
 
 # Documentation
 *.txt
+!ai-service/requirements.txt
 docs/
 /report/
 /reports/
