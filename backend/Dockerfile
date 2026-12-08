@@ -1,45 +1,23 @@
-FROM php:8.4-cli-alpine AS php-base
+FROM php:8.4-apache-bookworm AS production
 
-RUN apk add --no-cache libzip oniguruma \
-    && apk add --no-cache --virtual .php-build-deps $PHPIZE_DEPS libzip-dev oniguruma-dev \
-    && docker-php-ext-install pdo_mysql mbstring zip \
-    && apk del .php-build-deps
-
+RUN apt-get update && apt-get install -y --no-install-recommends libzip-dev libonig-dev \
+    && docker-php-ext-install pdo_mysql mbstring zip opcache \
+    && a2enmod rewrite \
+    && rm -rf /var/lib/apt/lists/*
 COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 COPY docker-uploads.ini /usr/local/etc/php/conf.d/docker-uploads.ini
-
+COPY apache.conf /etc/apache2/sites-available/000-default.conf
+RUN sed -i 's/Listen 80/Listen 8000/' /etc/apache2/ports.conf
 WORKDIR /var/www/html
-
-FROM php-base AS development
-
-COPY composer.json composer.lock ./
-RUN --mount=type=cache,target=/tmp/composer-cache,sharing=locked \
-    COMPOSER_CACHE_DIR=/tmp/composer-cache composer install \
-    --no-interaction --prefer-dist --no-progress --no-scripts --no-autoloader
-
-COPY . .
-RUN composer dump-autoload --optimize
-
-COPY docker-entrypoint.sh /usr/local/bin/hsmart-entrypoint
-RUN chmod +x /usr/local/bin/hsmart-entrypoint
-
-EXPOSE 8000
-ENTRYPOINT ["hsmart-entrypoint"]
-CMD ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000", "--no-reload"]
-
-FROM php-base AS production
-
 COPY composer.json composer.lock ./
 RUN --mount=type=cache,target=/tmp/composer-cache,sharing=locked \
     COMPOSER_CACHE_DIR=/tmp/composer-cache composer install \
     --no-dev --no-interaction --prefer-dist --no-progress --no-scripts --no-autoloader
-
 COPY . .
 RUN composer dump-autoload --no-dev --optimize
-
 COPY docker-entrypoint.sh /usr/local/bin/hsmart-entrypoint
-RUN chmod +x /usr/local/bin/hsmart-entrypoint
-
+RUN sed -i 's/\r$//' /usr/local/bin/hsmart-entrypoint \
+    && chmod +x /usr/local/bin/hsmart-entrypoint
 EXPOSE 8000
 ENTRYPOINT ["hsmart-entrypoint"]
-CMD ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000", "--no-reload"]
+CMD ["apache2-foreground"]

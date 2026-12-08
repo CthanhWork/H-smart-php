@@ -1,21 +1,11 @@
-FROM node:22-alpine AS development
-
+FROM node:22-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
-
-EXPOSE 5173
-CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--strictPort"]
-
-FROM development AS build
 RUN npm run build
 
-FROM nginx:stable-alpine AS low-memory
-RUN sed -i 's/^worker_processes.*/worker_processes 1;/' /etc/nginx/nginx.conf
+FROM nginx:stable-alpine AS production
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 5173
-
-# Preserve the development server for the regular Compose configuration.
-FROM development AS default

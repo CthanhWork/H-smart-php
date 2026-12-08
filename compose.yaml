@@ -22,15 +22,15 @@ services:
       start_period: 90s
 
   db:
+    restart: unless-stopped
     image: mysql:8.0
     environment:
       MYSQL_DATABASE: hsmart
       MYSQL_USER: hsmart
-      MYSQL_PASSWORD: ${DB_PASSWORD:?Run docker-start.ps1 to create the local database password}
-      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?Run docker-start.ps1 to create the local database password}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Set a separate DB_ROOT_PASSWORD in .env}
     volumes:
       - mysql_data:/var/lib/mysql
-      - ./database/hsmart-initial.sql:/docker-entrypoint-initdb.d/01-hsmart-initial.sql:ro
     command: --default-authentication-plugin=mysql_native_password
     logging: *default-logging
     healthcheck:
@@ -39,61 +39,40 @@ services:
       timeout: 5s
       retries: 20
 
-  phpmyadmin:
-    image: phpmyadmin:latest
-    depends_on:
-      db:
-        condition: service_healthy
-    environment:
-      PMA_HOST: db
-      PMA_PORT: "3306"
-    logging: *default-logging
-    ports:
-      - "${PHPMYADMIN_PORT:-127.0.0.1:8082}:80"
-
-  mailpit:
-    image: axllent/mailpit:latest
-    environment:
-      MP_DATABASE: /data/mailpit.db
-    volumes:
-      - mailpit_data:/data
-    logging: *default-logging
-    ports:
-      - "${MAILPIT_PORT:-127.0.0.1:8026}:8025"
-
   backend:
+    restart: unless-stopped
     build:
       context: ./backend
-      target: development
+      target: production
     depends_on:
       db:
         condition: service_healthy
-      mailpit:
-        condition: service_started
       ai:
         condition: service_healthy
-    environment:
-      APP_ENV: local
-      DEMO_HOUSEHOLD_CATALOG_ENABLED: ${DEMO_HOUSEHOLD_CATALOG_ENABLED:-true}
-      APP_DEBUG: ${APP_DEBUG:-false}
-      APP_URL: ${APP_URL:-http://localhost:8001}
-      VNPAY_MODE: ${VNPAY_MODE:-gateway}
+    environment: &backend-environment
+      APP_ENV: production
+      DEMO_HOUSEHOLD_CATALOG_ENABLED: "false"
+      SEED_COMMERCE_DEMO: "false"
+      WALLET_SIMULATION_ENABLED: "false"
+      APP_DEBUG: "false"
+      APP_URL: ${APP_URL:-https://${APP_PUBLIC_DOMAIN:?Set APP_PUBLIC_DOMAIN in .env}}
+      VNPAY_MODE: gateway
       VNPAY_TMN_CODE: ${VNPAY_TMN_CODE:-}
       VNPAY_HASH_SECRET: ${VNPAY_HASH_SECRET:-}
-      VNPAY_PAY_URL: ${VNPAY_PAY_URL:-https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
-      VNPAY_PAYMENT_URL: ${VNPAY_PAYMENT_URL:-https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
-      VNPAY_RETURN_URL: ${VNPAY_RETURN_URL:-}
-      VNPAY_IPN_URL: ${VNPAY_IPN_URL:-}
-      VNPAY_WALLET_RETURN_URL: ${VNPAY_WALLET_RETURN_URL:-}
-      VNPAY_WALLET_RESULT_URL: ${VNPAY_WALLET_RESULT_URL:-http://localhost:5174/me/wallet}
-      VNPAY_RESULT_REDIRECT_URL: ${VNPAY_RESULT_REDIRECT_URL:-http://localhost:5174/payment-result}
+      VNPAY_PAY_URL: ${VNPAY_PAY_URL:-https://pay.vnpay.vn/vpcpay.html}
+      VNPAY_PAYMENT_URL: ${VNPAY_PAYMENT_URL:-https://pay.vnpay.vn/vpcpay.html}
+      VNPAY_RETURN_URL: ${VNPAY_RETURN_URL:-https://${APP_PUBLIC_DOMAIN}/api/v1/payments/vnpay/return}
+      VNPAY_IPN_URL: ${VNPAY_IPN_URL:-https://${APP_PUBLIC_DOMAIN}/api/v1/payments/vnpay/ipn}
+      VNPAY_WALLET_RETURN_URL: ${VNPAY_WALLET_RETURN_URL:-https://${APP_PUBLIC_DOMAIN}/api/v1/payments/vnpay/wallet/return}
+      VNPAY_WALLET_RESULT_URL: ${VNPAY_WALLET_RESULT_URL:-https://${APP_PUBLIC_DOMAIN:?Set APP_PUBLIC_DOMAIN in .env}/me/wallet}
+      VNPAY_RESULT_REDIRECT_URL: ${VNPAY_RESULT_REDIRECT_URL:-https://${APP_PUBLIC_DOMAIN:?Set APP_PUBLIC_DOMAIN in .env}/payment-result}
       VNPAY_SANDBOX_RETURN_FALLBACK: ${VNPAY_SANDBOX_RETURN_FALLBACK:-false}
       DB_CONNECTION: mysql
       DB_HOST: db
       DB_PORT: "3306"
       DB_DATABASE: hsmart
       DB_USERNAME: hsmart
-      DB_PASSWORD: ${DB_PASSWORD:?Run docker-start.ps1 to create the local database password}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
       MAIL_MAILER: smtp
       MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
       MAIL_PORT: ${MAIL_PORT:-587}
@@ -102,17 +81,15 @@ services:
       MAIL_SCHEME: ${MAIL_SCHEME:-smtp}
       MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-${MAIL_USERNAME:-noreply@hsmart.local}}
       MAIL_FROM_NAME: ${MAIL_FROM_NAME:-H-SMART}
-      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5174}
-      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5174}
-      INITIAL_ADMIN_EMAIL: ${INITIAL_ADMIN_EMAIL:-admin@hsmart.local}
-      INITIAL_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD:-}
+      FRONTEND_URL: ${FRONTEND_URL:-https://${APP_PUBLIC_DOMAIN:?Set APP_PUBLIC_DOMAIN in .env}}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-https://${APP_PUBLIC_DOMAIN:?Set APP_PUBLIC_DOMAIN in .env}}
+      INITIAL_ADMIN_EMAIL: ${INITIAL_ADMIN_EMAIL:?Set INITIAL_ADMIN_EMAIL in .env}
+      INITIAL_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD:?Set INITIAL_ADMIN_PASSWORD in .env}
       AI_SERVICE_URL: http://ai:8000
     volumes:
       - backend_config:/run/hsmart
       - backend_storage:/var/www/html/storage
     logging: *default-logging
-    ports:
-      - "${BACKEND_PORT:-127.0.0.1:8001}:8000"
     healthcheck:
       test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8000/up') === false ? 1 : 0);"]
       interval: 5s
@@ -123,22 +100,14 @@ services:
   scheduler:
     build:
       context: ./backend
-      target: development
+      target: production
     depends_on:
       backend:
         condition: service_healthy
     command: ["php", "artisan", "schedule:work"]
     environment:
+      <<: *backend-environment
       HSMART_SKIP_BOOTSTRAP: "1"
-      APP_ENV: local
-      APP_DEBUG: "true"
-      APP_URL: http://localhost:8001
-      DB_CONNECTION: mysql
-      DB_HOST: db
-      DB_PORT: "3306"
-      DB_DATABASE: hsmart
-      DB_USERNAME: hsmart
-      DB_PASSWORD: ${DB_PASSWORD:?Run docker-start.ps1 to create the local database password}
     volumes:
       - backend_config:/run/hsmart
       - backend_storage:/var/www/html/storage
@@ -146,16 +115,13 @@ services:
     restart: unless-stopped
 
   frontend:
+    restart: unless-stopped
     build:
       context: ./frontend
-      target: low-memory
+      target: production
     depends_on:
       backend:
         condition: service_healthy
-    environment:
-      VITE_API_PROXY_TARGET: http://backend:8000
-    ports:
-      - "${FRONTEND_PORT:-127.0.0.1:5174}:5173"
     logging: *default-logging
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:5173/"]
@@ -166,9 +132,8 @@ services:
 
   caddy:
     image: caddy:2-alpine
-    profiles: [public-https]
     environment:
-      APP_PUBLIC_DOMAIN: ${APP_PUBLIC_DOMAIN:-localhost}
+      APP_PUBLIC_DOMAIN: ${APP_PUBLIC_DOMAIN:?Set APP_PUBLIC_DOMAIN in .env}
     depends_on:
       backend:
         condition: service_healthy
@@ -189,6 +154,5 @@ volumes:
   mysql_data:
   backend_config:
   backend_storage:
-  mailpit_data:
   caddy_data:
   caddy_config:

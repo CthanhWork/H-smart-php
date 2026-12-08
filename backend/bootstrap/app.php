@@ -16,6 +16,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // The backend is reachable only through the internal Docker proxies.
+        $middleware->trustProxies(at: '*');
         $middleware->alias([
             'auth.jwt' => AuthenticateJwt::class,
             'auth.jwt.optional' => AuthenticateJwtOptional::class,
