@@ -24,7 +24,8 @@
         "table fan",
         "floor fan",
         "box fan"
-      ]
+      ],
+      "description": "Làm mát góc sinh hoạt, phòng ngủ hoặc không gian làm việc trong nhà."
     },
     {
       "slug": "do-cu-noi-com-dien",
@@ -42,7 +43,8 @@
         "Nồi cơm điện dung tích nhỏ"
       ],
       "min_price": 180000,
-      "max_price": 1250000
+      "max_price": 1250000,
+      "description": "Nấu cơm cho bữa ăn hằng ngày và giữ cơm ấm sau khi nấu."
     },
     {
       "slug": "do-cu-tu-lanh",
@@ -67,7 +69,8 @@
         "old refrigerator",
         "vintage refrigerator",
         "refrigerator appliance"
-      ]
+      ],
+      "description": "Bảo quản thực phẩm, rau củ và đồ uống trong căn bếp gia đình."
     },
     {
       "slug": "do-cu-may-giat",
@@ -86,7 +89,8 @@
         "Máy giặt mini"
       ],
       "min_price": 1200000,
-      "max_price": 6200000
+      "max_price": 6200000,
+      "description": "Giặt quần áo và đồ vải sử dụng hằng ngày trong gia đình."
     },
     {
       "slug": "do-cu-may-hut-bui",
@@ -104,7 +108,8 @@
         "Máy hút bụi mini"
       ],
       "min_price": 250000,
-      "max_price": 2200000
+      "max_price": 2200000,
+      "description": "Thu gom bụi và vụn nhỏ trên sàn nhà, thảm và các góc sinh hoạt."
     },
     {
       "slug": "do-cu-lo-vi-song",
@@ -126,7 +131,8 @@
       "search_queries": [
         "microwave oven",
         "microwave appliance"
-      ]
+      ],
+      "description": "Hâm nóng thức ăn và rã đông thực phẩm khi chuẩn bị bữa ăn."
     },
     {
       "slug": "do-cu-may-xay-sinh-to",
@@ -144,7 +150,8 @@
         "Máy xay mini"
       ],
       "min_price": 150000,
-      "max_price": 1150000
+      "max_price": 1150000,
+      "description": "Xay trái cây, pha sinh tố và chuẩn bị nguyên liệu cho bữa ăn."
     },
     {
       "slug": "do-cu-am-sieu-toc",
@@ -166,7 +173,8 @@
       "search_queries": [
         "electric kettle",
         "tea kettle electric"
-      ]
+      ],
+      "description": "Đun nước phục vụ pha trà, cà phê và nhu cầu sinh hoạt hằng ngày."
     },
     {
       "slug": "do-cu-bep-gas-bep-dien",
@@ -192,7 +200,8 @@
         "gas cooker",
         "cooktop",
         "stove burner"
-      ]
+      ],
+      "description": "Chế biến món ăn trong căn bếp gia đình hoặc phòng trọ."
     },
     {
       "slug": "do-cu-ban-ghe-an",
@@ -216,7 +225,8 @@
         "dining table chairs",
         "dining table",
         "dining chair"
-      ]
+      ],
+      "description": "Bố trí góc ăn uống và không gian dùng bữa trong gia đình."
     },
     {
       "slug": "do-cu-ban-hoc",
@@ -235,7 +245,8 @@
         "Bàn máy tính"
       ],
       "min_price": 250000,
-      "max_price": 2200000
+      "max_price": 2200000,
+      "description": "Bố trí góc học tập, làm việc tại nhà hoặc đặt máy tính."
     },
     {
       "slug": "do-cu-tu-quan-ao",
@@ -254,7 +265,8 @@
         "Tủ quần áo gia đình"
       ],
       "min_price": 350000,
-      "max_price": 4200000
+      "max_price": 4200000,
+      "description": "Sắp xếp quần áo và vật dụng cá nhân trong phòng ngủ."
     },
     {
       "slug": "do-cu-giuong-nem",
@@ -278,7 +290,8 @@
         "bed frame",
         "mattress",
         "bedstead"
-      ]
+      ],
+      "description": "Bố trí chỗ nghỉ ngơi cho phòng ngủ hoặc phòng trọ."
     },
     {
       "slug": "do-cu-den-ban",
@@ -303,7 +316,8 @@
         "table lamp",
         "floor lamp",
         "lamp furniture"
-      ]
+      ],
+      "description": "Bổ sung ánh sáng cho góc học tập, làm việc hoặc nghỉ ngơi."
     },
     {
       "slug": "do-cu-noi-chao",
@@ -329,7 +343,8 @@
         "frying pan",
         "cooking pot",
         "saucepan"
-      ]
+      ],
+      "description": "Chuẩn bị các món ăn hằng ngày cho căn bếp gia đình."
     },
     {
       "slug": "do-cu-may-loc-nuoc",
@@ -356,7 +371,8 @@
         "water filter system",
         "water purifier dispenser",
         "water filtration system"
-      ]
+      ],
+      "description": "Phục vụ nhu cầu xử lý nước sinh hoạt trong gia đình; cần kiểm tra hệ lõi và chất lượng nước trước khi sử dụng."
     },
     {
       "slug": "do-cu-may-nuoc-nong",
@@ -386,7 +402,8 @@
         "electric boiler",
         "storage water heater",
         "hot water cylinder"
-      ]
+      ],
+      "description": "Cung cấp nước nóng cho nhu cầu sinh hoạt; cần kỹ thuật viên kiểm tra điện và lắp đặt trước khi sử dụng."
     },
     {
       "slug": "do-cu-may-dieu-hoa",
@@ -410,7 +427,8 @@
         "air conditioner",
         "air conditioning unit",
         "window air conditioner"
-      ]
+      ],
+      "description": "Điều chỉnh nhiệt độ không gian sinh hoạt; cần khảo sát vị trí lắp và kiểm tra hệ thống trước khi vận hành."
     },
     {
       "slug": "do-cu-ke-giay",
@@ -433,7 +451,8 @@
       "search_queries": [
         "shoe rack",
         "shoe cabinet"
-      ]
+      ],
+      "description": "Sắp xếp giày dép và giữ khu vực cửa ra vào gọn gàng."
     },
     {
       "slug": "do-cu-may-may",
@@ -455,8 +474,9 @@
       "search_queries": [
         "sewing machine",
         "household sewing machine"
-      ]
+      ],
+      "description": "May vá, chỉnh sửa quần áo và thực hiện các công việc thủ công tại nhà."
     }
   ],
-  "listing_notice": "Ảnh tham khảo từ kho ảnh mở, chưa được đối chiếu với món hàng cụ thể. Giá, tình trạng, thông số và hàng còn sẵn cần được người bán xác nhận, cập nhật trước khi giao dịch."
+  "listing_notice": "Sản phẩm trong bộ dữ liệu mô phỏng của website; ảnh minh họa từ kho ảnh mở, không phải lời chào bán hàng có sẵn."
 }

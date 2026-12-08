@@ -19,7 +19,7 @@ class DemoUsedHouseholdCatalogSeeder extends Seeder
 
     public function run(): void
     {
-        if (app()->environment('production')) {
+        if (app()->environment('production') && env('HSMART_IMPORT_CATALOG') !== '1') {
             return;
         }
 
@@ -118,7 +118,7 @@ class DemoUsedHouseholdCatalogSeeder extends Seeder
         foreach ($categories as $categoryIndex => [, $categoryData]) {
             foreach ($sellers as $sellerIndex => $seller) {
                 $model = $categoryData['models'][$sellerIndex % count($categoryData['models'])];
-                $title = sprintf('%s · %02d', $model, $sellerIndex + 1);
+                $title = $model;
                 $expectedPairs[$seller->id.'|'.$title] = true;
             }
         }
@@ -153,17 +153,18 @@ class DemoUsedHouseholdCatalogSeeder extends Seeder
                 }
 
                 $model = $categoryData['models'][$sellerIndex % count($categoryData['models'])];
-                $title = sprintf('%s · %02d', $model, $sellerIndex + 1);
+                $title = $model;
                 $priceSpan = $categoryData['max_price'] - $categoryData['min_price'] + 1;
-                $price = $categoryData['min_price'] + (($sellerIndex * 137 + $categoryIndex * 83) % $priceSpan);
+                $price = (int) (round(($categoryData['min_price'] + (($sellerIndex * 137137 + $categoryIndex * 83111) % $priceSpan)) / 10000) * 10000);
                 $condition = ['good', 'fair', 'like_new'][($sellerIndex + $categoryIndex) % 3];
                 $negotiable = ($sellerIndex + $categoryIndex) % 2 === 0;
                 $product = Product::firstOrNew(['seller_id' => $seller->id, 'title' => $title]);
                 $product->fill([
                     'category_id' => $category->id,
                     'description' => sprintf(
-                        '%s đã qua sử dụng. Vui lòng nhắn người bán để hỏi thêm về tình trạng hoạt động, thông số, phụ kiện đi kèm và thời gian xem hàng. %s',
-                        $categoryData['name'],
+                        '%s đã qua sử dụng. %s Thông số, kích thước, phụ kiện và tình trạng thực tế cần được xác nhận khi xem hàng. %s',
+                        $model,
+                        $categoryData['description'],
                         $catalog['listing_notice'],
                     ),
                     'price' => $price,
