@@ -5,6 +5,7 @@ type FieldErrors = Record<string, string[]>
 type VisionDetection = { label: string; translated_label: string; class_id: number; score: number; bbox: number[] }
 type VisionResult = { label: string; translated_label: string; confidence: number; num_detections: number; detections: VisionDetection[] }
 type ListingQuote = { month_key: string; free_quota: number; used: number; remaining: number; fee: number }
+type PriceSuggestion = { suggested_price: number | null; price_range: { min: number | null; max: number | null }; comparable_count: number; note: string; comparables: Array<{ title: string; price: number; condition: string }> }
 type CreateResponse = {
   status: 'success' | 'error'
   message: string
@@ -119,8 +120,16 @@ export default function SellPage({ accessToken, userId, userEmail, onBack, editI
   const [draftCompleted, setDraftCompleted] = useState(false)
   const [draftSaveState, setDraftSaveState] = useState<'saving' | 'saved' | 'error'>('saving')
   const [listingQuote, setListingQuote] = useState<ListingQuote | null>(null)
+  const [priceSuggestion, setPriceSuggestion] = useState<PriceSuggestion | null>(null)
+  const [priceSuggestionLoading, setPriceSuggestionLoading] = useState(false)
+  const [priceSuggestionError, setPriceSuggestionError] = useState('')
   const [editReady, setEditReady] = useState(!editId)
   const draftKey = userId === null ? '' : `sell:v2:${userId}:${encodeURIComponent(userEmail?.trim().toLowerCase() || `id:${userId}`)}`
+
+  useEffect(() => {
+    setPriceSuggestion(null)
+    setPriceSuggestionError('')
+  }, [title, categoryId, condition])
 
   useEffect(() => {
     const fieldByError: Array<[string, string]> = [
@@ -314,6 +323,24 @@ export default function SellPage({ accessToken, userId, userEmail, onBack, editI
     }
   }
 
+  async function suggestPrice() {
+    if (!accessToken || !title.trim() || !categoryId || priceSuggestionLoading) return
+    setPriceSuggestionLoading(true)
+    setPriceSuggestionError('')
+    setPriceSuggestion(null)
+    try {
+      const result = await productRequest<PriceSuggestion>('assistant/suggest-listing-price', accessToken, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: title.trim(), category_id: Number(categoryId), condition }),
+      })
+      setPriceSuggestion(result.data)
+    } catch (cause) {
+      setPriceSuggestionError(cause instanceof Error ? cause.message : 'Chưa thể gợi ý giá lúc này.')
+    } finally {
+      setPriceSuggestionLoading(false)
+    }
+  }
+
   if (!accessToken) {
     return (
       <main className="max-w-frame mx-auto px-4 xl:px-0 py-16">
@@ -483,7 +510,9 @@ export default function SellPage({ accessToken, userId, userEmail, onBack, editI
               <p className="text-xs font-semibold uppercase tracking-wider text-black/50">Bước 3</p><h2 className="mt-1 mb-5 text-xl font-semibold">Đặt giá bán</h2>
               <label htmlFor="sell-price-input" className="block text-sm font-medium mb-1.5">Giá bán (VND)</label>
               <input id="sell-price-input" name="price" type="text" inputMode="numeric" autoComplete="off" value={formatVnd(price)} onChange={(event) => updateVndInput(event, setPrice)} required aria-invalid={Boolean(errors.price)} aria-describedby={errors.price ? 'sell-price-error' : 'sell-price-hint'} className="w-full rounded-2xl border border-black/20 px-5 py-3 text-sm outline-none focus-visible:border-black focus-visible:ring-2 focus-visible:ring-black/20" />
-              <p id="sell-price-hint" className="mt-1 text-xs text-black/55"></p>
+              <div className="mt-2 flex flex-wrap items-center gap-3"><button type="button" onClick={() => void suggestPrice()} disabled={priceSuggestionLoading || !title.trim() || !categoryId} className="rounded-full border border-black/15 bg-[#faf9f7] px-4 py-2 text-xs font-medium hover:bg-black/[0.05] disabled:opacity-50">{priceSuggestionLoading ? 'Đang tham khảo giá…' : 'Gợi ý giá bằng AI'}</button><p id="sell-price-hint" className="text-xs text-black/55">Tham khảo tin tương tự đang bán trên H-Smart.</p></div>
+              {priceSuggestionError && <p role="alert" className="mt-2 text-xs text-[#b42318]">{priceSuggestionError}</p>}
+              {priceSuggestion && <div className="mt-3 rounded-2xl border border-orange-200 bg-orange-50 p-4 text-sm"><p className="font-semibold">{priceSuggestion.suggested_price ? <>Giá tham khảo: {formatVnd(String(priceSuggestion.suggested_price))} ₫</> : 'Chưa có đủ dữ liệu tham khảo'}</p>{priceSuggestion.price_range.min !== null && priceSuggestion.price_range.max !== null && <p className="mt-1 text-xs">Khoảng giá phổ biến: {formatVnd(String(priceSuggestion.price_range.min))}–{formatVnd(String(priceSuggestion.price_range.max))} ₫</p>}<p className="mt-1 text-xs text-black/65">{priceSuggestion.note} ({priceSuggestion.comparable_count} tin).</p>{priceSuggestion.suggested_price && <button type="button" onClick={() => setPrice(String(priceSuggestion.suggested_price))} className="mt-2 font-semibold underline">Dùng mức giá này</button>}{priceSuggestion.comparables.length > 0 && <ul className="mt-2 space-y-1 border-t border-orange-200 pt-2 text-xs text-black/65">{priceSuggestion.comparables.map((item, index) => <li key={`${item.title}-${index}`}>{item.title} · {formatVnd(String(item.price))} ₫</li>)}</ul>}</div>}
               {errors.price && <p id="sell-price-error" className="mt-1 text-xs text-[#b42318]">{errors.price[0]}</p>}
               <div className="mt-5 rounded-2xl bg-[#faf9f7] p-4">
                 <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" checked={negotiable} onChange={(event) => setNegotiable(event.target.checked)} className="accent-black w-4 h-4" />Cho phép người mua trả giá</label>

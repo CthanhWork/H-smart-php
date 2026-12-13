@@ -13,4 +13,5 @@ Route::middleware(['api', AuthenticateJwt::class])->prefix('api/v1/assistant')->
     Route::delete('conversations/{conversationId}', [AssistantController::class, 'destroy'])->whereNumber('conversationId');
     Route::post('analyze-image', [AssistantController::class, 'analyzeImage'])->middleware('throttle:assistant-image');
     Route::post('generate-listing-description', [AssistantController::class, 'generateListingDescription'])->middleware('throttle:assistant-description');
+    Route::post('suggest-listing-price', [AssistantController::class, 'suggestListingPrice'])->middleware('throttle:assistant-description');
 });

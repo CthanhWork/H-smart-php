@@ -17,6 +17,61 @@ use Throwable;
 
 class AssistantController
 {
+    public function suggestListingPrice(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'title' => ['required', 'string', 'min:3', 'max:200'],
+            'category_id' => ['required', 'integer', 'exists:categories,id'],
+            'condition' => ['required', 'in:new,like_new,good,fair'],
+        ]);
+
+        $cutoff = now()->subMonths(12);
+        $products = Product::query()->where('category_id', $data['category_id'])
+            ->where('status', Product::STATUS_ACTIVE)->where('created_at', '>=', $cutoff)
+            ->where('seller_id', '!=', $request->user()->id)
+            ->select(['id', 'title', 'price', 'condition', 'created_at'])->limit(300)->get();
+
+        $keywords = collect(preg_split('/\s+/u', Str::ascii(mb_strtolower($data['title']))))
+            ->filter(fn (string $word): bool => mb_strlen($word) >= 3)->unique()->values();
+        $ranked = $products->map(function (Product $product) use ($keywords, $data): array {
+            $productTitle = Str::ascii(mb_strtolower($product->title));
+            $matches = $keywords->filter(fn (string $word): bool => str_contains($productTitle, $word))->count();
+            return ['product' => $product, 'score' => $matches + ($product->condition === $data['condition'] ? 2 : 0)];
+        })->filter(fn (array $item): bool => $item['score'] > 0)
+            ->sortByDesc('score')->take(12)->values();
+
+        $comparables = $ranked->isNotEmpty()
+            ? $ranked->map(fn (array $item): Product => $item['product'])->values()
+            : $products->sortByDesc('created_at')->take(12)->values();
+        $prices = $comparables->pluck('price')->map(fn ($price): int => (int) $price)->sort()->values();
+        $count = $prices->count();
+        $suggested = null;
+        $low = null;
+        $high = null;
+        if ($count > 0) {
+            $suggested = $count % 2
+                ? $prices->get(intdiv($count, 2))
+                : (int) round(($prices->get(intdiv($count, 2) - 1) + $prices->get(intdiv($count, 2))) / 2);
+            $low = $prices->get((int) floor(($count - 1) * 0.25));
+            $high = $prices->get((int) ceil(($count - 1) * 0.75));
+        }
+
+        return response()->json(['status' => 'success', 'message' => 'Đã tham khảo giá tin đăng tương tự.', 'data' => [
+            'suggested_price' => $suggested,
+            'price_range' => ['min' => $low, 'max' => $high],
+            'comparable_count' => $count,
+            'source' => 'hsmart_active_listings',
+            'note' => $count < 3
+                ? 'Có ít tin tương tự đang bán trên H-Smart; mức giá chỉ để tham khảo.'
+                : 'Ước tính theo trung vị giá của tin tương tự đang bán trên H-Smart; đây là giá rao, không phải giá giao dịch.',
+            'comparables' => $comparables->take(3)->map(fn (Product $product): array => [
+                'title' => $product->title,
+                'price' => (int) $product->price,
+                'condition' => $product->condition,
+            ])->values(),
+        ]]);
+    }
+
     public function generateListingDescription(Request $request, AiServiceClient $ai): JsonResponse
     {
         $data = $request->validate([
