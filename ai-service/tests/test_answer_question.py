@@ -76,11 +76,24 @@ class AnswerTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn(self.chunk.text, answer)
         self.assertTrue(citations)
 
+    async def test_api_timeout_does_not_return_unrelated_document(self):
+        context, _ = self.client(error=httpx.ReadTimeout("timeout"))
+        with patch.object(qa, "_retrieve", return_value=[(self.chunk, 0.1)]), patch.object(qa.httpx, "AsyncClient", return_value=context):
+            with self.assertRaises(HTTPException) as caught:
+                await qa.answer_question("Xin chào, trả lời ngắn.")
+        self.assertEqual(caught.exception.status_code, 503)
+
     async def test_missing_key_returns_document_answer_even_with_low_score(self):
         with patch.dict(os.environ, {"OPENAI_API_KEY": ""}), patch.object(qa, "_retrieve", return_value=[(self.chunk, 0.1)]):
             answer, citations = await qa.answer_question("COD?")
         self.assertIn(self.chunk.text, answer)
         self.assertTrue(citations)
+
+    async def test_missing_key_does_not_return_unrelated_document(self):
+        with patch.dict(os.environ, {"OPENAI_API_KEY": ""}), patch.object(qa, "_retrieve", return_value=[(self.chunk, 0.1)]):
+            with self.assertRaises(HTTPException) as caught:
+                await qa.answer_question("Xin chào, trả lời ngắn.")
+        self.assertEqual(caught.exception.status_code, 503)
 
     async def test_invalid_api_answer_uses_document_fallback(self):
         context, _ = self.client(content="")

@@ -89,6 +89,19 @@ def _retrieve(question: str, limit: int = 4) -> list[tuple[KnowledgeChunk, float
     return matches[:limit]
 
 
+def _has_relevant_evidence(question: str, matches: list[tuple[KnowledgeChunk, float]]) -> bool:
+    """Require meaningful lexical overlap before presenting retrieved text as an answer."""
+    query_terms = set(_tokenize(question))
+    if not query_terms:
+        return False
+    document_terms = set().union(*(set(chunk.tokens) for chunk, _ in matches)) if matches else set()
+    overlap = query_terms & document_terms
+    # Short questions need a direct term match; longer ones need at least two
+    # matching terms so common words like "hàng" don't select an unrelated policy.
+    minimum = 1 if len(query_terms) <= 2 else 2
+    return len(overlap) >= minimum
+
+
 def _document_answer(matches: list[tuple[KnowledgeChunk, float]]) -> str:
     excerpts = [f"• {chunk.section}: {chunk.text.replace(chr(10), ' ')[:650]}" for chunk, _ in matches[:2]]
     return "Dựa trên tài liệu H-Smart:\n\n" + "\n\n".join(excerpts)
@@ -97,15 +110,16 @@ def _document_answer(matches: list[tuple[KnowledgeChunk, float]]) -> str:
 async def answer_question(question: str) -> tuple[str, list[dict[str, str]]]:
     # Lexical scores rank evidence; they must not prevent the model from answering.
     relevant_matches = _retrieve(question)
+    has_relevant_evidence = _has_relevant_evidence(question, relevant_matches)
     evidence = "\n\n".join(f"[{chunk.title} — {chunk.section}]\n{chunk.text}" for chunk, _ in relevant_matches)
     api_key = os.getenv("OPENAI_API_KEY", "").strip()
     base_url = os.getenv("OPENAI_BASE_URL", "").strip().rstrip("/")
     model = os.getenv("OPENAI_CHAT_MODEL", "").strip()
     if not (api_key and base_url and model):
-        if relevant_matches:
+        if has_relevant_evidence:
             answer = _document_answer(relevant_matches)
         else:
-            answer = "Chatbot chưa được cấu hình API key để trả lời câu hỏi ngoài tài liệu H-Smart."
+            raise HTTPException(status_code=503, detail={"code": "AI_UNAVAILABLE"})
     else:
         payload: dict[str, Any] = {
             "model": model,
@@ -138,8 +152,8 @@ async def answer_question(question: str) -> tuple[str, list[dict[str, str]]]:
                     raise ValueError("invalid model answer")
                 answer = answer.strip()
         except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError) as error:
-            logger.warning("Chat completion failed (%s); document fallback=%s", type(error).__name__, bool(relevant_matches))
-            if relevant_matches:
+            logger.warning("Chat completion failed (%s); document fallback=%s", type(error).__name__, has_relevant_evidence)
+            if has_relevant_evidence:
                 answer = _document_answer(relevant_matches)
             else:
                 raise HTTPException(status_code=503, detail={"code": "AI_UNAVAILABLE"}) from error
