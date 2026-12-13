@@ -22,6 +22,7 @@ RUN --mount=type=cache,target=/root/.cache/pip,sharing=locked \
 COPY app ./app
 COPY knowledge /knowledge
 COPY models/household_yolo26n_best.pt ./models/household_yolo26n_best.pt
+COPY models/abo_attributes_material_resnet18_best.pt ./models/abo_attributes_material_resnet18_best.pt
 
 EXPOSE 8000
 

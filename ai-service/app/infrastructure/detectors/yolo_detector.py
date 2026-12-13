@@ -60,6 +60,7 @@ class YoloDetector:
         model_path: Union[str, Path],
         score_threshold: float = 0.4,
         device: Optional[str] = None,
+        attribute_classifier=None,
     ) -> None:
         self.model_path = Path(model_path)
 
@@ -72,6 +73,7 @@ class YoloDetector:
 
         self.model = YOLO(str(self.model_path))
         self.class_names = self._resolve_class_names()
+        self.attribute_classifier = attribute_classifier
 
     def predict(self, image_bytes: bytes) -> list[Detection]:
         image = self._decode_image(image_bytes)
@@ -100,6 +102,15 @@ class YoloDetector:
                 continue
 
             label = self.class_names[class_id]
+            attributes = None
+            if self.attribute_classifier is not None:
+                height, width = image.shape[:2]
+                x1, y1, x2, y2 = bbox
+                pad_x, pad_y = (x2 - x1) * 0.05, (y2 - y1) * 0.05
+                left, top = max(0, int(x1 - pad_x)), max(0, int(y1 - pad_y))
+                right, bottom = min(width, int(x2 + pad_x)), min(height, int(y2 + pad_y))
+                if right > left and bottom > top:
+                    attributes = self.attribute_classifier.predict(image[top:bottom, left:right])
             detections.append(
                 Detection(
                     label=label,
@@ -107,6 +118,7 @@ class YoloDetector:
                     score=round(float(score), 4),
                     bbox=[round(float(value), 2) for value in bbox],
                     translated_label=LABEL_TRANSLATIONS.get(label, label),
+                    attributes=attributes,
                 )
             )
 

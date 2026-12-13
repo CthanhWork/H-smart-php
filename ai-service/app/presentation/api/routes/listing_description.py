@@ -51,6 +51,7 @@ async def create_listing_description(
                         score=item.score,
                         bbox=item.bbox,
                         translated_label=item.translated_label,
+                        attributes=item.attributes,
                     )
                     for item in detections
                 ],

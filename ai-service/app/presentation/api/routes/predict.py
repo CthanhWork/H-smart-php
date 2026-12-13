@@ -51,6 +51,7 @@ async def predict(
                 score=detection.score,
                 bbox=detection.bbox,
                 translated_label=detection.translated_label,
+                attributes=detection.attributes,
             )
             for detection in detections
         ],

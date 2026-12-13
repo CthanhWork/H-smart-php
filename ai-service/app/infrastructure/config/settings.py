@@ -10,7 +10,10 @@ class Settings:
     root_dir: Path
     model_dir: Path
     model_path: Path
+    attribute_model_path: Path
     score_threshold: float
+    attribute_color_threshold: float
+    attribute_material_threshold: float
     device: Optional[str]
     demo_mode: bool
 
@@ -24,7 +27,10 @@ def get_settings() -> Settings:
         root_dir=root_dir,
         model_dir=model_dir,
         model_path=Path(os.getenv("AI_MODEL_PATH", model_dir / "household_yolo26n_best.pt")),
+        attribute_model_path=Path(os.getenv("AI_ATTRIBUTE_MODEL_PATH", model_dir / "abo_attributes_material_resnet18_best.pt")),
         score_threshold=float(os.getenv("AI_SCORE_THRESHOLD", "0.4")),
+        attribute_color_threshold=float(os.getenv("AI_ATTRIBUTE_COLOR_THRESHOLD", "0.65")),
+        attribute_material_threshold=float(os.getenv("AI_ATTRIBUTE_MATERIAL_THRESHOLD", "0.65")),
         device=os.getenv("AI_DEVICE") or "cpu",
         demo_mode=os.getenv("AI_DEMO_MODE", "false").lower() in {"1", "true", "yes", "on"},
     )

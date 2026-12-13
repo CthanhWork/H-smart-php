@@ -1,4 +1,5 @@
 from pydantic import BaseModel
+from typing import Optional
 
 
 class DetectionResponse(BaseModel):
@@ -7,6 +8,7 @@ class DetectionResponse(BaseModel):
     score: float
     bbox: list[float]
     translated_label: str
+    attributes: Optional[dict[str, dict[str, object]]] = None
 
 
 class PredictResponse(BaseModel):
