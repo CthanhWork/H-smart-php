@@ -21,6 +21,7 @@ class OrderResource extends JsonResource
         return [
             'id' => $this->id,
             'product_amount' => $this->product_amount,
+            'handover_method' => $this->handover_method ?? 'delivery',
             'shipping_fee' => $this->shipping_fee,
             'purchase_type' => $this->purchase_type,
             'policy_version' => $this->policy_version,

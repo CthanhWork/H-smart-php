@@ -47,7 +47,7 @@ class Order extends Model
         'wallet_credited_at', 'buyer_confirmed_at',
         'shipping_address_snapshot', 'expires_at', 'paid_at', 'shipped_at',
         'confirmed_at', 'shipping_carrier', 'tracking_number', 'completed_at', 'cancelled_at',
-        'payment_txn_ref', 'payment_provider', 'payment_method', 'cod_deposit_percent', 'cod_deposit_amount', 'cod_remaining_amount', 'cod_remaining_collected_at', 'cod_remaining_collection_type', 'cod_deposit_refunded_at', 'cod_deposit_wallet_consent_at', 'policy_version', 'policy_accepted_at', 'payment_amount', 'payment_status', 'payment_transaction_no',
+        'handover_method', 'payment_txn_ref', 'payment_provider', 'payment_method', 'cod_deposit_percent', 'cod_deposit_amount', 'cod_remaining_amount', 'cod_remaining_collected_at', 'cod_remaining_collection_type', 'cod_deposit_refunded_at', 'cod_deposit_wallet_consent_at', 'policy_version', 'policy_accepted_at', 'payment_amount', 'payment_status', 'payment_transaction_no',
         'payment_response_code', 'payment_bank_code', 'payment_paid_at', 'review_rating',
         'review_comment', 'review_created_at', 'review_updated_at',
     ];

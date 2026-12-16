@@ -44,18 +44,25 @@ class UpdateProductAction
                     throw ValidationException::withMessages(['images' => 'Sản phẩm cần có ít nhất một ảnh.']);
                 }
 
+                $newCover = (bool) ($data['new_cover'] ?? false);
+                if ($newCover && $uploads === []) {
+                    throw ValidationException::withMessages(['images' => 'Hãy tải ảnh mới để đặt làm ảnh bìa.']);
+                }
+
                 $oldUrls = $current->only($removed)->pluck('url')->all();
                 $product->images()->whereIn('id', $removed)->delete();
                 $orderedIds = $order ?? $retained->keys()->all();
                 foreach ($orderedIds as $index => $imageId) {
-                    $retained[$imageId]->update(['sort_order' => $index]);
+                    $retained[$imageId]->update(['sort_order' => $index + (int) $newCover]);
                 }
                 foreach ($uploads as $index => $upload) {
                     $media = $this->imageStorage->store($upload);
                     $stored[] = $media['path'];
-                    $product->images()->create(['url' => $media['url'], 'sort_order' => count($orderedIds) + $index]);
+                    $sortOrder = $newCover && $index === 0 ? 0 : count($orderedIds) + $index;
+                    $product->images()->create(['url' => $media['url'], 'sort_order' => $sortOrder]);
                 }
                 $product->update([
+                    ...array_intersect_key($data, array_flip(['province', 'district', 'operating_status', 'handover_method'])),
                     'title' => $data['title'],
                     'description' => $data['description'],
                     'price' => $data['price'],

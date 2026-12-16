@@ -51,6 +51,9 @@ class ProductSearch
         if (in_array($filters['condition'] ?? null, Product::CONDITIONS, true)) {
             $query->where('condition', $filters['condition']);
         }
+        if (! empty($filters['province'])) {
+            $query->where('products.province', trim((string) $filters['province']));
+        }
         if (isset($filters['category_id']) && is_numeric($filters['category_id'])) {
             $query->where('category_id', (int) $filters['category_id']);
         }

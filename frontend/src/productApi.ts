@@ -1,7 +1,8 @@
 export type ProductImage = { id: number; url: string; sort_order: number }
 export type Product = {
   id: number; seller_id: number; title: string; description: string; price: number
-  condition: string; status: string; hide_reason?: string | null; images: ProductImage[]; created_at: string; updated_at: string
+  province?: string | null; district?: string | null; operating_status?: string | null; handover_method?: string | null
+  condition: string; status: string; hide_reason?: string | null; images: ProductImage[]; created_at: string; updated_at: string; days_listed?: number | null
   negotiable: boolean; min_price: number | null
   category_id: number | null; category: { id: number; name: string; slug: string } | null
   seller?: { id: number; name: string } | null
@@ -42,4 +43,32 @@ export async function productRequest<T>(path: string, token: string, options: Re
     throw error
   }
   return result
+}
+
+export const operatingStatusLabel: Record<string, string> = {
+  working: 'Hoạt động bình thường',
+  partial: 'Hoạt động một phần',
+  not_working: 'Không hoạt động',
+  untested: 'Chưa kiểm tra',
+  not_applicable: 'Không áp dụng',
+}
+
+export const handoverMethodLabel: Record<string, string> = {
+  delivery: 'Giao hàng',
+  pickup: 'Nhận trực tiếp',
+  both: 'Giao hàng hoặc nhận trực tiếp',
+}
+
+export type HandoverMethod = 'delivery' | 'pickup'
+
+export type CheckoutQuote = {
+  handover_method: HandoverMethod
+  allowed_handover_methods: HandoverMethod[]
+  product_amount: number
+  shipping_fee: number
+  total_amount: number
+  cod_deposit_percent: number
+  cod_deposit_amount: number
+  cod_remaining_amount: number
+  wallet_available: number
 }

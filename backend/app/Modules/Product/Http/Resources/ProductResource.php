@@ -26,6 +26,10 @@ class ProductResource extends JsonResource
             'seller_review_count' => $this->when(isset($this->seller_review_count), (int) $this->seller_review_count),
             'rating_average' => $this->when(isset($this->reviews_avg_rating), $this->reviews_avg_rating === null ? null : round((float) $this->reviews_avg_rating, 1)),
             'review_count' => $this->when(isset($this->reviews_count), (int) $this->reviews_count),
+            'province' => $this->province,
+            'district' => $this->district,
+            'operating_status' => $this->operating_status,
+            'handover_method' => $this->handover_method,
             'condition' => $this->condition,
             'negotiable' => (bool) $this->negotiable,
             'min_price' => $this->min_price,
@@ -55,6 +59,8 @@ class ProductResource extends JsonResource
                 'sort_order' => $image->sort_order,
             ])->all(),
             'created_at' => $this->created_at->toIso8601String(),
+            'days_listed' => $this->publication?->published_at ? (int) $this->publication->published_at->diffInDays(now()) : null,
+            'listing_reconfirm_due_at' => $this->listing_reconfirm_due_at ?? null,
             'updated_at' => $this->updated_at->toIso8601String(),
         ];
     }

@@ -18,6 +18,7 @@ Route::middleware('api')->prefix('api/v1')->group(function (): void {
     Route::get('products', [ProductController::class, 'index'])->middleware('auth.jwt.optional');
     Route::get('sellers/{id}', [SellerController::class, 'show'])->whereNumber('id');
     Route::get('categories', [CategoryController::class, 'index']);
+    Route::get('products/regions', [ProductController::class, 'regions']);
     Route::get('products/{id}', [ProductController::class, 'show'])->whereNumber('id')->middleware('auth.jwt.optional');
 
     Route::middleware('auth.jwt')->group(function (): void {
@@ -29,6 +30,7 @@ Route::middleware('api')->prefix('api/v1')->group(function (): void {
         Route::post('me/favorites', [FavoriteController::class, 'store']);
         Route::delete('me/favorites/{productId}', [FavoriteController::class, 'destroy'])->whereNumber('productId');
         Route::get('me/products', [ProductController::class, 'mine']);
+        Route::post('me/products/{id}/reconfirm', [ProductController::class, 'reconfirm'])->whereNumber('id');
         Route::get('me/listing-quota', [ProductPublicationController::class, 'quota']);
         Route::get('me/promotion-packages', [ProductPromotionController::class, 'packages']);
         Route::get('me/products/{id}/publication-quote', [ProductPublicationController::class, 'quote'])->whereNumber('id');

@@ -37,6 +37,10 @@ class DemoUsedHouseholdCatalogSeeder extends Seeder
             if (count($manifest['categories'][$category['slug']] ?? []) !== self::SELLER_COUNT) {
                 throw new RuntimeException('Danh mục '.$category['slug'].' chưa có đủ 20 ảnh.');
             }
+            $knownFiles = array_column($manifest['categories'][$category['slug']], 'file');
+            if (empty($category['reviewed_photos']) || array_diff($category['reviewed_photos'], $knownFiles) !== []) {
+                throw new RuntimeException('Danh mục '.$category['slug'].' thiếu ảnh đã rà soát.');
+            }
             foreach ($manifest['categories'][$category['slug']] as $image) {
                 $imageHashes[] = $image['sha256'] ?? '';
             }
@@ -118,8 +122,8 @@ class DemoUsedHouseholdCatalogSeeder extends Seeder
         foreach ($categories as $categoryIndex => [, $categoryData]) {
             foreach ($sellers as $sellerIndex => $seller) {
                 $model = $categoryData['models'][$sellerIndex % count($categoryData['models'])];
-                $title = $model;
-                $expectedPairs[$seller->id.'|'.$title] = true;
+                $expectedPairs[$seller->id.'|'.$model] = true;
+                $expectedPairs[$seller->id.'|'.$categoryData['name'].' đã qua sử dụng'] = true;
             }
         }
         $existingProducts = Product::whereIn('seller_id', collect($sellers)->pluck('id'))
@@ -137,9 +141,10 @@ class DemoUsedHouseholdCatalogSeeder extends Seeder
 
         $publicDisk = Storage::disk('public');
         foreach ($categories as $categoryIndex => [$category, $categoryData]) {
-            $images = $manifest['categories'][$categoryData['slug']];
+            $images = collect($manifest['categories'][$categoryData['slug']])->keyBy('file');
+            $reviewedPhotos = $categoryData['reviewed_photos'];
             foreach ($sellers as $sellerIndex => $seller) {
-                $image = $images[$sellerIndex];
+                $image = $images[$reviewedPhotos[$sellerIndex % count($reviewedPhotos)]];
                 $sourcePath = database_path('seeders/assets/'.$image['file']);
                 if (! File::exists($sourcePath) || hash_file('sha256', $sourcePath) !== $image['sha256']) {
                     throw new RuntimeException('Ảnh demo thiếu hoặc sai checksum: '.$image['file']);
@@ -153,19 +158,26 @@ class DemoUsedHouseholdCatalogSeeder extends Seeder
                 }
 
                 $model = $categoryData['models'][$sellerIndex % count($categoryData['models'])];
-                $title = $model;
+                $title = $categoryData['name'].' đã qua sử dụng';
                 $priceSpan = $categoryData['max_price'] - $categoryData['min_price'] + 1;
                 $price = (int) (round(($categoryData['min_price'] + (($sellerIndex * 137137 + $categoryIndex * 83111) % $priceSpan)) / 10000) * 10000);
                 $condition = ['good', 'fair', 'like_new'][($sellerIndex + $categoryIndex) % 3];
                 $negotiable = ($sellerIndex + $categoryIndex) % 2 === 0;
-                $product = Product::firstOrNew(['seller_id' => $seller->id, 'title' => $title]);
+                $product = Product::where('seller_id', $seller->id)
+                    ->whereIn('title', [$title, $model])->orderBy('id')->first()
+                    ?? new Product(['seller_id' => $seller->id]);
+                if (in_array($product->status, [Product::STATUS_RESERVED, Product::STATUS_SOLD], true)) {
+                    continue;
+                }
                 $product->fill([
+                    'title' => $title,
                     'category_id' => $category->id,
                     'description' => sprintf(
-                        '%s đã qua sử dụng. %s Thông số, kích thước, phụ kiện và tình trạng thực tế cần được xác nhận khi xem hàng. %s',
-                        $model,
+                        "%s. %s Thông số, phụ kiện và tình trạng cần được xác nhận khi xem hàng. %s\n\nẢnh minh họa: %s · %s · %s · %s",
+                        $title,
                         $categoryData['description'],
                         $catalog['listing_notice'],
+                        $image['title'], $image['creator'], $image['landing_url'], $image['license_url'],
                     ),
                     'price' => $price,
                     'condition' => $condition,

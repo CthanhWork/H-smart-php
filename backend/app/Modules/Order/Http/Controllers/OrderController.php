@@ -23,6 +23,7 @@ class OrderController
     public function quote(Request $request): JsonResponse
     {
         $data = $request->validate([
+            'handover_method' => ['sometimes', 'string', 'in:delivery,pickup'],
             'offer_id' => ['required_without:product_id', 'prohibits:product_id', 'integer', 'exists:offers,id'],
             'product_id' => ['required_without:offer_id', 'prohibits:offer_id', 'integer', 'exists:products,id'],
         ]);
@@ -31,19 +32,23 @@ class OrderController
             abort_unless($product->status === Product::STATUS_ACTIVE && $product->seller_id !== (int) $request->user()->id, 409);
             $productAmount = (int) $product->price;
         } else {
-            $offer = Offer::with('product:id,status')->findOrFail($data['offer_id']);
+            $offer = Offer::with('product:id,status,handover_method')->findOrFail($data['offer_id']);
             abort_unless($offer->buyer_id === (int) $request->user()->id, 404);
             abort_unless($offer->status === Offer::STATUS_ACCEPTED && $offer->product->status === Product::STATUS_ACTIVE, 409);
+            $product = $offer->product;
             $productAmount = (int) $offer->offer_price;
         }
         $settings = app(MarketplaceSettings::class);
-        $shippingFee = max(0, $settings->get('shipping_fee'));
+        $handoverMethod = $product->resolveHandoverMethod($data['handover_method'] ?? null);
+        $shippingFee = $handoverMethod === 'pickup' ? 0 : max(0, $settings->get('shipping_fee'));
         $commissionRate = min(100, max(0, $settings->get('commission_rate')));
         $feeBase = $productAmount + $shippingFee;
         $platformFee = intdiv($feeBase * $commissionRate, 100);
         abort_if($platformFee > $productAmount, 409, 'Giá sản phẩm thấp hơn mức cần thiết để trừ phí sàn; không thể tạo đơn này.');
 
         return response()->json(['status' => 'success', 'message' => 'Tạm tính đơn hàng.', 'data' => [
+            'handover_method' => $handoverMethod,
+            'allowed_handover_methods' => $product->allowedHandoverMethods(),
             'product_amount' => $productAmount,
             'shipping_fee' => $shippingFee,
             'total_amount' => $productAmount + $shippingFee,
@@ -92,14 +97,16 @@ class OrderController
         $address = [
             'recipient_name' => $data['recipient_name'],
             'phone' => $data['phone'],
-            'address' => $data['address'],
+            'address' => $data['address'] ?? '',
         ];
         $order = isset($data['product_id'])
             ? $listedAction->execute((int) $request->user()->id, (int) $data['product_id'], (int) $data['expected_price'], (string) $data['idempotency_key'], $address, $data['payment_method'] ?? 'vnpay', $settings, [
                 'shipping_fee' => (int) $data['expected_shipping_fee'], 'cod_deposit_percent' => (int) $data['expected_cod_deposit_percent'],
+                'handover_method' => $data['handover_method'] ?? null,
             ])
             : $action->execute((int) $request->user()->id, (int) $data['offer_id'], $address, $data['payment_method'] ?? 'vnpay', $settings, [
                 'shipping_fee' => (int) $data['expected_shipping_fee'], 'cod_deposit_percent' => (int) $data['expected_cod_deposit_percent'],
+                'handover_method' => $data['handover_method'] ?? null,
             ]);
         $notifications->send($order->seller, $order->buyer, 'order_created', 'Có đơn hàng mới', 'Bạn có đơn hàng #'.$order->id.' cho sản phẩm “'.$order->product->title.'”.', '/me/orders', ['order_id' => $order->id]);
 
@@ -129,6 +136,14 @@ class OrderController
         $notifications->send($order->buyer, $request->user(), 'order_shipped', 'Đơn hàng đang được giao', 'Đơn hàng #'.$order->id.' đã được người bán gửi đi.'.$tracking, '/me/orders', ['order_id' => $order->id]);
 
         return response()->json(['status' => 'success', 'message' => 'Đơn hàng đã được chuyển sang trạng thái đang giao.', 'data' => new OrderResource($order)]);
+    }
+
+    public function readyForPickup(Request $request, int $id, AdvanceOrderAction $advance, NotificationService $notifications): JsonResponse
+    {
+        $order = $advance->execute($id, (int) $request->user()->id, 'ready_for_pickup');
+        $notifications->send($order->buyer, $request->user(), 'order_ready_for_pickup', 'Hàng đã sẵn sàng để nhận', 'Hãy liên hệ người bán để nhận đơn #'.$order->id.'.', '/me/orders', ['order_id' => $order->id]);
+
+        return response()->json(['status' => 'success', 'message' => 'Đã báo người mua đến nhận hàng.', 'data' => new OrderResource($order)]);
     }
 
     public function complete(Request $request, int $id, AdvanceOrderAction $advance, NotificationService $notifications): JsonResponse

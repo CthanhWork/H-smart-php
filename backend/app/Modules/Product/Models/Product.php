@@ -25,14 +25,36 @@ class Product extends Model
 
     public const CONDITIONS = ['new', 'like_new', 'good', 'fair'];
 
+    public const OPERATING_STATUSES = ['working', 'partial', 'not_working', 'untested', 'not_applicable'];
+
+    public const HANDOVER_METHODS = ['delivery', 'pickup', 'both'];
+
     protected $fillable = [
         'seller_id', 'category_id', 'title', 'description', 'price', 'condition',
-        'negotiable', 'min_price', 'status', 'hide_reason', 'province', 'district',
+        'negotiable', 'min_price', 'status', 'hide_reason', 'province', 'district', 'operating_status', 'handover_method',
     ];
 
     protected function casts(): array
     {
         return ['price' => 'integer', 'negotiable' => 'boolean', 'min_price' => 'integer'];
+    }
+
+    public function allowedHandoverMethods(): array
+    {
+        return match ($this->handover_method) {
+            'pickup' => ['pickup'],
+            'both' => ['delivery', 'pickup'],
+            default => ['delivery'],
+        };
+    }
+
+    public function resolveHandoverMethod(?string $requested): string
+    {
+        $allowed = $this->allowedHandoverMethods();
+        $method = $requested ?? $allowed[0];
+        abort_unless(in_array($method, $allowed, true), 409, 'Hình thức giao nhận này không còn khả dụng.');
+
+        return $method;
     }
 
     public function images(): HasMany

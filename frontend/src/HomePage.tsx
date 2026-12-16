@@ -1,45 +1,38 @@
 import { useEffect, useState } from 'react'
-import { ArrowRight, BedDouble, ChevronLeft, ChevronRight, CookingPot, Fan, Refrigerator, ShoppingBag, Sofa } from 'lucide-react'
+import { ArrowRight, ChevronLeft, ChevronRight, ShoppingBag } from 'lucide-react'
 import type { Category, Product, ProductPage } from './productApi'
 import { productRequest } from './productApi'
 import ProductCard from './components/ProductCard'
 
 type HomePageProps = { isAuthenticated: boolean; accessToken: string; navigate: (path: string) => void }
-type Slide = { title: string; subtitle: string; image: string; action: string }
-
-const slides: Slide[] = [
-  { title: 'Đồ gia dụng, giá hợp lý', subtitle: 'Tìm quạt, nồi cơm điện và vật dụng gia đình đã qua sử dụng.', image: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=1500&q=85', action: 'Khám phá sản phẩm' },
-  { title: 'Sắm tiện nghi cho căn phòng', subtitle: 'Bàn ghế, tủ lạnh mini và đồ dùng phù hợp không gian sống nhỏ.', image: 'https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1500&q=85', action: 'Tìm đồ gia dụng' },
-  { title: 'Trao vòng đời mới cho đồ dùng', subtitle: 'Đăng bán món đồ gia dụng bạn không còn sử dụng.', image: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=1500&q=85', action: 'Đăng bán ngay' },
+const slides = [
+  { title: 'Đồ dùng cho căn bếp', subtitle: 'Tìm nồi cơm điện, bếp và dụng cụ nấu ăn đã qua sử dụng.', image: 'kitchen', categories: ['do-nha-bep', 'do-cu-noi-com-dien'], action: 'Khám phá đồ nhà bếp' },
+  { title: 'Nội thất cho phòng nhỏ', subtitle: 'Tìm bàn học, ghế và nội thất phù hợp với không gian của bạn.', image: 'interior', categories: ['noi-that', 'do-cu-ban-ghe-an'], action: 'Xem nội thất' },
+  { title: 'Đồ điện gia dụng cũ', subtitle: 'Tìm quạt, đèn bàn và các thiết bị cho sinh hoạt hằng ngày.', image: 'appliances', categories: ['do-dien-gia-dung', 'do-cu-quat-dien'], action: 'Xem đồ điện gia dụng' },
 ]
 
-const sideBanners = [
-  { image: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=700&q=80', label: 'Đồ nhà bếp' },
-  { image: 'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=700&q=80', label: 'Bàn ghế và nội thất' },
-]
-
-const categoryIcons: Record<string, typeof ShoppingBag> = {
-  'do-nha-bep': CookingPot,
-  'do-dien-gia-dung': Fan,
-  'noi-that': Sofa,
-  'tu-lanh': Refrigerator,
-  'giuong-ngu': BedDouble,
-  'do-gia-dung': CookingPot,
+const categoryPhotos: Partial<Record<string, string>> = {
+  'do-nha-bep': 'kitchen',
+  'do-dien-gia-dung': 'appliances',
+  'noi-that': 'interior',
+  'tu-lanh': 'fridge',
+  'giuong-ngu': 'bedroom',
+  'do-gia-dung': 'household',
+  'do-cu-noi-com-dien': 'kitchen',
+  'do-cu-ban-ghe-an': 'interior',
+  'do-cu-quat-dien': 'appliances',
+  'do-cu-tu-lanh': 'fridge',
+  'do-cu-giuong-nem': 'bedroom',
+  'do-cu-noi-chao': 'household',
 }
 
 export default function HomePage({ isAuthenticated, accessToken, navigate }: HomePageProps) {
   const [categories, setCategories] = useState<Category[]>([])
   const [products, setProducts] = useState<Product[]>([])
   const [slide, setSlide] = useState(0)
-    const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [favoriteBusyIds, setFavoriteBusyIds] = useState<Set<number>>(() => new Set())
-
-  useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const timer = window.setInterval(() => setSlide((current) => (current + 1) % slides.length), 6000)
-    return () => window.clearInterval(timer)
-  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -68,38 +61,52 @@ export default function HomePage({ isAuthenticated, accessToken, navigate }: Hom
     finally { setFavoriteBusyIds((current) => { const next = new Set(current); next.delete(product.id); return next }) }
   }
 
-  const moveSlide = (next: number) => setSlide((next + slides.length) % slides.length)
-  const openCategory = (id: number) => navigate(`/products?category=${id}`)
+  function moveSlide(offset: number) {
+    setSlide((current) => (current + offset + slides.length) % slides.length)
+  }
+
+  const featured = slides[slide]
+  const featuredCategory = featured.categories.map((slug) => categories.find((category) => category.slug === slug)).find(Boolean)
+  const featuredPath = featuredCategory ? `/products?category=${featuredCategory.id}` : '/products'
+
+  const featuredCategories = [
+    ...categories.filter(({ slug }) => categoryPhotos[slug]),
+    ...categories.filter(({ slug }) => !categoryPhotos[slug]),
+  ].slice(0, 8)
 
   return <main className="font-vietnamese min-h-screen bg-[#f5f5f5] pb-12 text-[#222]">
     <div className="mx-auto w-[min(calc(100%-24px),1200px)] pt-4 sm:w-[min(calc(100%-40px),1200px)] sm:pt-5">
-      <section className="grid gap-1 md:grid-cols-[minmax(0,2fr)_minmax(220px,1fr)]" aria-label="Gợi ý mua sắm">
-        <div className="relative min-h-[190px] overflow-hidden rounded-2xl bg-[#50433b] sm:min-h-[270px]">
-          {slides.map((item, index) => <button key={item.title} type="button" aria-label={item.action} onClick={() => navigate(index === 2 ? isAuthenticated ? '/sell' : '/register' : '/products')} className={`absolute inset-0 h-full w-full text-left transition-opacity duration-500 motion-reduce:transition-none ${index === slide ? 'z-[1] opacity-100' : 'pointer-events-none opacity-0'}`} style={{ backgroundImage: `linear-gradient(90deg, rgba(0,0,0,.72) 0%, rgba(0,0,0,.32) 55%, rgba(0,0,0,.05) 100%), url("${item.image}")`, backgroundPosition: 'center', backgroundSize: 'cover' }}>
-            <span className="absolute bottom-8 left-5 max-w-[470px] text-white sm:bottom-10 sm:left-9"><span className="inline-flex bg-[#ee4d2d] px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide">H-Smart · Đồ gia dụng cũ</span><span className="mt-3 block text-2xl font-extrabold leading-tight sm:text-4xl">{item.title}</span><span className="mt-2 block max-w-md text-sm leading-6 text-white/90 sm:text-base">{item.subtitle}</span><span className="mt-4 inline-flex items-center gap-2 text-sm font-bold">{item.action}<ArrowRight size={16} /></span></span>
-          </button>)}
-          <button type="button" aria-label="Banner trước" onClick={() => moveSlide(slide - 1)} className="absolute left-0 top-1/2 z-[2] grid h-10 w-8 -translate-y-1/2 place-items-center bg-white/80 text-[#444] hover:bg-white"><ChevronLeft size={20} /></button>
-          <button type="button" aria-label="Banner tiếp theo" onClick={() => moveSlide(slide + 1)} className="absolute right-0 top-1/2 z-[2] grid h-10 w-8 -translate-y-1/2 place-items-center bg-white/80 text-[#444] hover:bg-white"><ChevronRight size={20} /></button>
-          <div className="absolute bottom-3 right-4 z-[2] flex gap-1.5">{slides.map((item, index) => <button key={item.title} type="button" aria-label={`Chọn banner ${index + 1}`} onClick={() => moveSlide(index)} className={`h-2 rounded-full transition-all ${index === slide ? 'w-5 bg-white' : 'w-2 bg-white/60'}`} />)}</div>
+      <section className="overflow-hidden rounded-2xl border border-black/10 bg-white sm:grid sm:grid-cols-2" aria-label="Gợi ý mua sắm">
+        <div className="relative aspect-[2/1] overflow-hidden bg-[#f0eeeb] sm:col-start-2 sm:row-start-1 sm:aspect-auto">
+          <img key={featured.image} src={`/storefront/${featured.image}.webp`} alt="" width={600} height={400} fetchPriority={slide === 0 ? 'high' : 'auto'} className="absolute inset-0 h-full w-full object-cover" />
         </div>
-        <div className="hidden grid-cols-2 gap-1 md:grid md:grid-cols-1 md:grid-rows-2">
-          {sideBanners.map((banner) => <button key={banner.label} type="button" onClick={() => { const slug = banner.label === 'Đồ nhà bếp' ? 'do-nha-bep' : 'noi-that'; const category = categories.find((item) => item.slug === slug); if (category) openCategory(category.id); else navigate('/products') }} className="group relative min-h-[100px] overflow-hidden bg-[#d9d2ca] text-left sm:min-h-[130px] md:min-h-0">
-            <img src={banner.image} alt="" className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105" />
-            <span className="absolute inset-0 bg-gradient-to-r from-black/60 to-transparent" /><span className="absolute bottom-3 left-3 max-w-[80%] text-sm font-bold text-white sm:bottom-4 sm:left-4 sm:text-lg">{banner.label}</span>
-          </button>)}
+        <div className="flex min-w-0 flex-col items-start p-5 sm:col-start-1 sm:row-start-1 sm:p-8 lg:p-10">
+          <div aria-live="polite" aria-atomic="true">
+            <h1 className="text-2xl font-bold tracking-tight sm:text-4xl">{featured.title}</h1>
+            <p className="mt-2 max-w-sm text-sm leading-6 text-black/65 sm:mt-3 sm:text-base">{featured.subtitle}</p>
+          </div>
+          <button type="button" onClick={() => navigate(featuredPath)} className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#c9391f] px-4 text-sm font-semibold text-white hover:bg-[#a82f19] sm:mt-5">{featured.action}<ArrowRight size={16} /></button>
+          <div className="mt-4 flex items-center gap-3 sm:mt-5">
+            <button type="button" aria-label="Banner trước" onClick={() => moveSlide(-1)} className="grid h-11 w-11 place-items-center rounded-full border border-black/15 hover:bg-black/5"><ChevronLeft size={20} /></button>
+            <span className="text-xs tabular-nums text-black/60" aria-label={`Banner ${slide + 1} trên ${slides.length}`}>{slide + 1} / {slides.length}</span>
+            <button type="button" aria-label="Banner tiếp theo" onClick={() => moveSlide(1)} className="grid h-11 w-11 place-items-center rounded-full border border-black/15 hover:bg-black/5"><ChevronRight size={20} /></button>
+          </div>
         </div>
       </section>
 
-      <section id="categories" className="mt-3 scroll-mt-40 rounded-2xl bg-white px-2 py-3 shadow-sm sm:px-4" aria-label="Danh mục nổi bật">
-        <div className="grid grid-cols-4 gap-y-2 sm:grid-cols-6 lg:grid-cols-8">
-          {categories.slice(0, 8).map((category) => {
-            const Icon = categoryIcons[category.slug] ?? ShoppingBag
-            return <button key={category.id} type="button" onClick={() => openCategory(category.id)} className="group flex min-w-0 flex-col items-center gap-1.5 px-1 py-2 text-center">
-              <span className="grid h-12 w-12 place-items-center rounded-full bg-[#fff2ed] text-[#e65332] transition group-hover:-translate-y-0.5 group-hover:bg-[#ffe0d5] sm:h-14 sm:w-14"><Icon size={23} strokeWidth={1.7} /></span>
-              <span className="line-clamp-2 min-h-8 text-[10px] leading-4 text-[#444] group-hover:text-[#e65332] sm:text-xs">{category.name}</span>
+      <section id="categories" className="mt-4 scroll-mt-36 rounded-2xl bg-white p-4 shadow-sm sm:p-5" aria-labelledby="home-categories-title">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 id="home-categories-title" className="text-base font-bold">Danh mục nổi bật</h2><button type="button" onClick={() => navigate('/products')} className="text-sm font-semibold text-[#b9341c] hover:underline">Toàn bộ danh mục</button></div>
+        <div className="grid grid-cols-3 gap-3 sm:grid-cols-6 lg:grid-cols-8">
+          {featuredCategories.map((category) => {
+            const photo = categoryPhotos[category.slug]
+            return <button key={category.id} type="button" onClick={() => navigate(`/products?category=${category.id}`)} className="group min-w-0 text-left text-xs font-medium hover:text-[#b9341c] sm:text-sm">
+              <span className="mb-2 grid aspect-[4/3] w-full place-items-center overflow-hidden rounded-xl bg-[#f4f2ef]">
+                {photo ? <img src={`/storefront/${photo}.webp`} alt="" width={160} height={120} loading="lazy" className="h-full w-full object-cover transition group-hover:scale-105 motion-reduce:transition-none" /> : <ShoppingBag size={24} aria-hidden="true" />}
+              </span>
+              {category.name}
             </button>
           })}
-          {categories.length === 0 && !loading && <p className="col-span-full py-5 text-center text-sm text-black/50">Chưa có danh mục sản phẩm.</p>}
+          {categories.length === 0 && <p className="col-span-full py-3 text-sm text-black/60">{loading ? 'Đang tải danh mục…' : 'Chưa có danh mục sản phẩm.'}</p>}
         </div>
       </section>
 

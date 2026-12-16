@@ -1,8 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { ArrowLeft, ArrowRight, BadgeCheck, ChevronLeft, ChevronRight, Flag, Heart, MessageCircle, Percent, Share2, ShieldCheck, ShoppingBag, Star, Store, Truck } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BadgeCheck, ChevronLeft, ChevronRight, Flag, Heart, MessageCircle, Percent, Share2, ShoppingBag, Star, Store } from 'lucide-react'
 import ProductCard from './components/ProductCard'
 import { Button } from './components/ui/button'
-import { conditionLabel, productRequest, statusLabel, type Product, type ProductPage } from './productApi'
+import { conditionLabel, handoverMethodLabel, operatingStatusLabel, productRequest, statusLabel, type Product, type ProductPage } from './productApi'
 
 type Props = { accessToken: string; userId: number | null; navigate: (path: string) => void; isAdmin?: boolean }
 const formatPrice = (value: number) => `${new Intl.NumberFormat('vi-VN').format(value)} ₫`
@@ -170,20 +170,17 @@ export default function ProductDetailPage({ accessToken, userId, navigate, isAdm
         <div className="min-w-0">
           <div className="group relative aspect-square overflow-hidden border border-[#f0f0f0] bg-[#fafafa]">
             {selectedImage && failedImageUrl !== selectedImage ? <img src={selectedImage} alt={product.title} width={1000} height={1000} fetchPriority="high" onError={() => setFailedImageUrl(selectedImage)} className="h-full w-full object-contain" /> : <div className="flex h-full items-center justify-center text-sm text-black/40"><ShoppingBag size={38} className="mr-2" />{selectedImage ? 'Không tải được ảnh' : 'Chưa có hình ảnh'}</div>}
-            {images.length > 1 && <><button type="button" aria-label="Ảnh trước" onClick={() => setActiveImage((index) => (index - 1 + images.length) % images.length)} className="absolute left-0 top-1/2 grid h-10 w-8 -translate-y-1/2 place-items-center bg-white/85 text-[#444] opacity-100 transition hover:bg-white sm:opacity-0 sm:group-hover:opacity-100"><ChevronLeft size={20} /></button><button type="button" aria-label="Ảnh tiếp theo" onClick={() => setActiveImage((index) => (index + 1) % images.length)} className="absolute right-0 top-1/2 grid h-10 w-8 -translate-y-1/2 place-items-center bg-white/85 text-[#444] opacity-100 transition hover:bg-white sm:opacity-0 sm:group-hover:opacity-100"><ChevronRight size={20} /></button></>}
+            {images.length > 1 && <><button type="button" aria-label="Ảnh trước" onClick={() => setActiveImage((index) => (index - 1 + images.length) % images.length)} className="absolute left-0 top-1/2 grid h-10 w-8 -translate-y-1/2 place-items-center bg-white/85 text-[#444] opacity-100 transition hover:bg-white sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"><ChevronLeft size={20} /></button><button type="button" aria-label="Ảnh tiếp theo" onClick={() => setActiveImage((index) => (index + 1) % images.length)} className="absolute right-0 top-1/2 grid h-10 w-8 -translate-y-1/2 place-items-center bg-white/85 text-[#444] opacity-100 transition hover:bg-white sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"><ChevronRight size={20} /></button></>}
           </div>
-          {images.length > 1 && <div className="mt-2 grid grid-cols-5 gap-2" aria-label="Ảnh sản phẩm">{images.slice(0, 10).map((image, index) => <button key={image.id} type="button" aria-label={`Xem ảnh ${index + 1}`} onClick={() => setActiveImage(index)} className={`aspect-square overflow-hidden border-2 ${index === activeImage ? 'border-[#ee4d2d]' : 'border-transparent hover:border-[#ee4d2d]/50'}`}><img src={image.url} alt={`${product.title} ${index + 1}`} width={120} height={120} loading="lazy" className="h-full w-full object-cover" /></button>)}</div>}
-          <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-[#666] sm:text-sm"><span className="mr-1">Chia sẻ:</span><button type="button" onClick={shareProduct} className="inline-flex h-8 items-center gap-1.5 border border-[#e7e7e7] px-2.5 hover:border-[#ee4d2d] hover:text-[#ee4d2d]"><Share2 size={14} />Chia sẻ sản phẩm</button>{!isOwner && <button type="button" onClick={() => { if (requireAccount()) { setReportTarget('product'); setReportOpen(true); setReportError('') } }} className="inline-flex h-8 items-center gap-1.5 border border-[#e7e7e7] px-2.5 hover:border-[#ee4d2d] hover:text-[#ee4d2d]"><Flag size={14} />Báo cáo</button>}{shareNotice && <span role="status" className="text-emerald-700">{shareNotice}</span>}{reportNotice && <span role="status" className="text-emerald-700">{reportNotice}</span>}</div>
+          {images.length > 1 && <div className="mt-2 grid grid-cols-5 gap-2" aria-label="Ảnh sản phẩm">{images.slice(0, 10).map((image, index) => <button key={image.id} type="button" aria-label={`Xem ảnh ${index + 1}`} aria-pressed={index === activeImage} onClick={() => setActiveImage(index)} className={`aspect-square overflow-hidden border-2 ${index === activeImage ? 'border-[#ee4d2d]' : 'border-transparent hover:border-[#ee4d2d]/50'}`}><img src={image.url} alt="" width={120} height={120} loading="lazy" className="h-full w-full object-cover" /></button>)}</div>}
+          <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-[#666] sm:text-sm"><button type="button" onClick={shareProduct} className="inline-flex h-8 items-center gap-1.5 border border-[#e7e7e7] px-2.5 hover:border-[#ee4d2d] hover:text-[#ee4d2d]"><Share2 size={14} />Chia sẻ sản phẩm</button>{!isOwner && <button type="button" onClick={() => { if (requireAccount()) { setReportTarget('product'); setReportOpen(true); setReportError('') } }} className="inline-flex h-8 items-center gap-1.5 border border-[#e7e7e7] px-2.5 hover:border-[#ee4d2d] hover:text-[#ee4d2d]"><Flag size={14} />Báo cáo</button>}{shareNotice && <span role="status" className="text-emerald-700">{shareNotice}</span>}{reportNotice && <span role="status" className="text-emerald-700">{reportNotice}</span>}</div>
         </div>
 
         <div className="min-w-0 py-1 sm:px-1">
-          <div className="flex flex-wrap items-center gap-2"><span className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold ${isActive ? 'bg-[#fff3ed] text-[#d94322]' : 'bg-black/[0.06] text-[#555]'}`}>{isActive && <BadgeCheck size={14} />}{statusLabel[product.status] ?? 'Đang được kiểm tra'}</span><span className="inline-flex items-center gap-1 text-xs text-[#777]"></span></div>
+          <div className="flex flex-wrap items-center gap-2"><span className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold ${isActive ? 'bg-[#fff3ed] text-[#d94322]' : 'bg-black/[0.06] text-[#555]'}`}>{isActive && <BadgeCheck size={14} />}{statusLabel[product.status] ?? 'Đang được kiểm tra'}</span></div>
           <h1 className="mt-3 text-xl font-semibold leading-snug text-[#222] sm:text-2xl">{product.title}</h1>
           {product.promotion && <p className={`mt-3 inline-flex rounded-full px-3 py-1.5 text-xs font-semibold ${product.promotion.package_type === 'vip' ? 'bg-amber-100 text-amber-900' : 'bg-sky-100 text-sky-900'}`}>{product.promotion.package_type === 'vip' ? 'Tin VIP · ưu tiên luân phiên trên trang chủ và danh mục' : 'Đang đẩy · ưu tiên luân phiên trong danh mục'} · đến {new Date(product.promotion.expires_at).toLocaleDateString('vi-VN')}</p>}
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#777] sm:text-sm">
-            {reviewCount > 0 && rating != null ? <><span className="inline-flex items-center gap-1 border-b border-[#ee4d2d] pb-0.5 text-[#ee4d2d]"><strong>{rating.toFixed(1)}</strong><Star size={14} className="fill-[#ee4d2d]" /></span><span>{reviewCount} đánh giá</span></> : <span>Chưa có đánh giá</span>}
-            <span>{product.category?.name ?? 'Chưa phân loại'}</span>
-          </div>
+          {reviewCount > 0 && rating != null && <a href="#product-reviews" className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-[#b9341c] hover:underline"><Star size={14} className="fill-current" />{rating.toFixed(1)} · {reviewCount} đánh giá</a>}
           <div className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-2 bg-[#fafafa] px-4 py-4 sm:px-5"><strong className="text-3xl font-semibold tracking-tight text-[#ee4d2d] sm:text-[34px]">{formatPrice(priceValue)}</strong>{product.negotiable && <span className="inline-flex items-center gap-1 text-sm font-medium text-[#e65a36]"><Percent size={14} />Có thể thương lượng</span>}</div>
 
           {favoriteNotice && <p role="status" className="mt-3 text-sm text-emerald-700">{favoriteNotice}</p>}
@@ -192,9 +189,9 @@ export default function ProductDetailPage({ accessToken, userId, navigate, isAdm
             <button type="button" onClick={toggleFavorite} disabled={favoriteBusy} aria-pressed={Boolean(product.is_favorite)} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#ddd] px-4 text-sm font-semibold text-[#444] transition hover:border-[#ee4d2d] hover:text-[#ee4d2d] disabled:opacity-60"><Heart size={17} className={product.is_favorite ? 'fill-[#ee4d2d] text-[#ee4d2d]' : ''} />{product.is_favorite ? 'Đã yêu thích' : 'Yêu thích'}</button>
             {!isOwner && isActive && !isAdmin && <>
               <button type="button" onClick={() => void addToCart(false)} disabled={busy} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#ddd] px-4 text-sm font-semibold text-[#444] disabled:opacity-60"><ShoppingBag size={17}/>Thêm vào giỏ</button>
-              <button type="button" onClick={() => void addToCart(true)} disabled={busy} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#ee4d2d] px-4 text-sm font-semibold text-white disabled:opacity-60">Mua theo giá niêm yết</button>
-              {canOffer && <button type="button" onClick={() => document.getElementById('offer-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' })} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#ee4d2d] bg-[#fff5f1] px-4 text-sm font-semibold text-[#ee4d2d] transition hover:bg-[#ffebe3]"><Percent size={17} />Đề nghị giá</button>}
-              <button type="button" onClick={contactSeller} disabled={busy} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#ee4d2d] px-5 text-sm font-semibold text-white transition hover:bg-[#dc4326] disabled:opacity-60"><MessageCircle size={17} />{busy ? 'Đang mở tin nhắn…' : 'Nhắn tin người bán'}</button>
+              <button type="button" onClick={() => void addToCart(true)} disabled={busy} className="hidden lg:inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#ee4d2d] px-4 text-sm font-semibold text-white disabled:opacity-60">Mua theo giá niêm yết</button>
+              {canOffer && <button type="button" onClick={() => document.getElementById('offer-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' })} className="hidden lg:inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#ee4d2d] bg-[#fff5f1] px-4 text-sm font-semibold text-[#ee4d2d] transition hover:bg-[#ffebe3]"><Percent size={17} />Đề nghị giá</button>}
+              <button type="button" onClick={contactSeller} disabled={busy} className="hidden lg:inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#ee4d2d] px-5 text-sm font-semibold text-white transition hover:bg-[#dc4326] disabled:opacity-60"><MessageCircle size={17} />{busy ? 'Đang mở tin nhắn…' : 'Nhắn tin người bán'}</button>
             </>}
             {isOwner && <button type="button" onClick={() => navigate(`/products/${product.id}/edit`)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#ee4d2d] px-4 text-sm font-semibold text-[#ee4d2d] hover:bg-[#fff5f1]">Chỉnh sửa tin đăng<ArrowRight size={16} /></button>}
             {!isOwner && !isActive && <p className="self-center text-sm text-[#777]">Sản phẩm hiện không còn nhận đề nghị mua.</p>}
@@ -209,14 +206,14 @@ export default function ProductDetailPage({ accessToken, userId, navigate, isAdm
 
           <dl className="mt-4 grid gap-3 text-sm sm:mt-5">
             <div className="grid grid-cols-[100px_minmax(0,1fr)] gap-3"><dt className="text-[#777]">Tình trạng</dt><dd className="m-0 text-[#333]">{conditionLabel[product.condition] ?? product.condition}</dd></div>
+            {(product.province || product.district) && <div className="grid grid-cols-[100px_minmax(0,1fr)] gap-3"><dt className="text-[#777]">Khu vực</dt><dd className="m-0">{[product.district, product.province].filter(Boolean).join(', ')}</dd></div>}
+            {product.operating_status && <div className="grid grid-cols-[100px_minmax(0,1fr)] gap-3"><dt className="text-[#777]">Hoạt động</dt><dd className="m-0">{operatingStatusLabel[product.operating_status]}</dd></div>}
+            {product.handover_method && <div className="grid grid-cols-[100px_minmax(0,1fr)] gap-3"><dt className="text-[#777]">Giao nhận</dt><dd className="m-0">{handoverMethodLabel[product.handover_method]}</dd></div>}
             {product.negotiable && minPrice != null && <div className="grid grid-cols-[100px_minmax(0,1fr)] gap-3"><dt className="text-[#777]">Giá tối thiểu</dt><dd className="m-0 text-[#333]">{formatPrice(minPrice)}</dd></div>}
             <div className="grid grid-cols-[100px_minmax(0,1fr)] gap-3"><dt className="text-[#777]">Đăng lúc</dt><dd className="m-0 text-[#333]">{new Intl.DateTimeFormat('vi-VN', { dateStyle: 'medium' }).format(new Date(product.created_at))}</dd></div>
           </dl>
 
-          {!isOwner && <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
-            <section className="border border-[#eee] bg-white p-4"><h2 className="flex items-center gap-2 text-sm font-semibold"><Truck size={17} className="text-[#ee4d2d]" />Giao nhận</h2><ul className="mt-3 grid gap-2 text-xs leading-5 text-[#666]"><li>Phí giao hàng được tính và hiển thị trước khi bạn xác nhận tạo đơn.</li><li>Người bán cập nhật đơn vị vận chuyển và mã vận đơn sau khi gửi hàng.</li></ul></section>
-            <section className="border border-[#eee] bg-white p-4"><h2 className="flex items-center gap-2 text-sm font-semibold"><ShieldCheck size={17} className="text-emerald-700" />Giao dịch an toàn</h2><ul className="mt-3 grid gap-2 text-xs leading-5 text-[#666]"><li>Kiểm tra ảnh và tình trạng; hỏi thêm về khuyết điểm trước khi thống nhất.</li><li>Giữ trao đổi trên H-Smart và chỉ thanh toán từ trang đơn hàng.</li><li>Không gửi mật khẩu, mã OTP hoặc thông tin thẻ cho người bán.</li></ul></section>
-          </div>}
+          {!isOwner && isActive && product.handover_method !== 'pickup' && <p className="mt-4 text-sm text-[#666]">Phí giao hàng hiển thị trước khi bạn xác nhận đơn.</p>}
 
           {!isOwner && !isAdmin && canOffer && <form id="offer-form" onSubmit={submitOffer} className="mt-4 border border-[#f1ddd5] bg-[#fffaf8] p-4 sm:p-5">
             <h2 className="text-sm font-bold text-[#333]">Gửi đề nghị giá cho người bán</h2><p className="mt-1 text-xs leading-5 text-[#777]">Người bán sẽ xem xét và phản hồi đề nghị của bạn.</p>
@@ -228,29 +225,32 @@ export default function ProductDetailPage({ accessToken, userId, navigate, isAdm
         </div>
       </section>
 
-      <div className="mt-3 grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_260px]">
-        <div className="grid gap-3">
-          <section className="border border-[#eee] bg-white p-4 sm:p-5">
-            <h2 className="bg-[#fafafa] px-3 py-3 text-sm font-semibold uppercase tracking-wide">Mô tả sản phẩm</h2>
-            <p className="mt-4 whitespace-pre-line px-3 text-sm leading-7 text-[#444]">{product.description || 'Người bán chưa thêm mô tả cho sản phẩm này.'}</p>
-          </section>
+      <div className="mt-3 grid gap-3">
+        <section className="border border-[#eee] bg-white p-4 sm:p-5">
+          <h2 className="text-base font-semibold">Mô tả sản phẩm</h2>
+          <p className="mt-3 whitespace-pre-line break-words text-sm leading-7 text-[#444]">{product.description || 'Người bán chưa thêm mô tả cho sản phẩm này.'}</p>
+        </section>
 
-          <section className="border border-[#eee] bg-white p-4 sm:p-5">
-            <h2 className="bg-[#fafafa] px-3 py-3 text-sm font-semibold uppercase tracking-wide">Đánh giá sản phẩm</h2>
-            <div className="mt-4 flex flex-wrap items-center gap-3 border border-[#f7ddcf] bg-[#fff8f6] p-4 sm:p-5">{reviewCount > 0 && rating != null ? <><strong className="text-2xl font-semibold text-[#ee4d2d]">{rating.toFixed(1)} <span className="text-sm font-normal">/ 5</span></strong><span className="inline-flex text-[#ee4d2d]" aria-label={`${rating.toFixed(1)} trên 5 sao`}>{Array.from({ length: 5 }, (_, index) => <Star key={index} size={16} fill={index < Math.round(rating) ? 'currentColor' : 'none'} />)}</span><span className="text-xs text-[#777]">{reviewCount} đánh giá từ giao dịch đã hoàn tất</span></> : <span className="text-sm text-[#777]">Chưa có đánh giá cho sản phẩm này.</span>}</div>
-          </section>
-        </div>
+        {reviewCount > 0 && rating != null && <section id="product-reviews" className="scroll-mt-36 border border-[#eee] bg-white p-4 sm:p-5">
+          <h2 className="text-base font-semibold">Đánh giá sản phẩm</h2>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <strong className="text-xl text-[#b9341c]">{rating.toFixed(1)} / 5</strong>
+            <span className="inline-flex text-[#b9341c]" aria-hidden="true">{Array.from({ length: 5 }, (_, index) => <Star key={index} size={16} fill={index < Math.round(rating) ? 'currentColor' : 'none'} />)}</span>
+            <span className="text-sm text-[#666]">{reviewCount} đánh giá từ giao dịch đã hoàn tất</span>
+          </div>
+        </section>}
 
-        <aside className="grid gap-3 lg:sticky lg:top-24">
-          <section className="border border-[#eee] bg-white p-3"><h2 className="mb-3 bg-[#fafafa] px-3 py-3 text-sm font-semibold uppercase">Sản phẩm khác của người bán này</h2>{recommendations.length ? <div className="grid grid-cols-2 gap-2 lg:grid-cols-1">{recommendations.map((item) => <ProductCard key={item.id} product={item} compact onClick={() => navigate(`/products/${item.id}`)} />)}</div> : <div className="px-3 py-5 text-center text-xs text-[#777]">Người bán chưa có sản phẩm nào khác đang hiển thị.</div>}</section>
-        </aside>
+        {recommendations.length > 0 && <section className="border border-[#eee] bg-white p-4 sm:p-5">
+          <h2 className="mb-3 text-base font-semibold">Sản phẩm khác của người bán</h2>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{recommendations.map((item) => <ProductCard key={item.id} product={item} compact onClick={() => navigate(`/products/${item.id}`)} />)}</div>
+        </section>}
       </div>
     </div>
     {!isOwner && isActive && !isAdmin && <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 flex items-center gap-2 border-t border-black/10 bg-white/95 px-3 pt-3 shadow-[0_-6px_24px_rgba(0,0,0,.08)] backdrop-blur lg:hidden" style={{ paddingBottom: '0.75rem' }} aria-label="Hành động sản phẩm">
       <div className="mr-auto min-w-0"><span className="block text-[10px] text-black/50">Giá bán</span><strong className="block whitespace-nowrap text-sm text-[#d94322] sm:text-base">{formatPrice(priceValue)}</strong></div>
-      <button type="button" onClick={() => void addToCart(true)} disabled={busy} aria-label="Mua theo giá niêm yết" className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-[#ee4d2d] bg-white px-2.5 text-[11px] font-semibold text-[#d94322] disabled:opacity-60"><ShoppingBag size={15}/>Mua ngay</button>
-      {canOffer && <button type="button" onClick={() => document.getElementById('offer-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' })} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[#ee4d2d] bg-white px-3 text-xs font-semibold text-[#d94322]"><Percent size={15} />Trả giá</button>}
-      <button type="button" onClick={contactSeller} disabled={busy} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#ee4d2d] px-3 text-xs font-semibold text-white disabled:opacity-60"><MessageCircle size={16} />{busy ? 'Đang mở…' : 'Nhắn người bán'}</button>
+      <button type="button" onClick={() => void addToCart(true)} disabled={busy} aria-label="Mua theo giá niêm yết" className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-[#ee4d2d] bg-white px-2.5 text-[11px] font-semibold text-[#d94322] disabled:opacity-60"><ShoppingBag size={15} className="max-[359px]:hidden" />Mua ngay</button>
+      {canOffer && <button type="button" onClick={() => document.getElementById('offer-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' })} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[#ee4d2d] bg-white px-3 text-xs font-semibold text-[#d94322]"><Percent size={15} className="max-[359px]:hidden" />Trả giá</button>}
+      <button type="button" onClick={contactSeller} disabled={busy} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#ee4d2d] px-3 text-xs font-semibold text-white disabled:opacity-60"><MessageCircle size={16} className="max-[359px]:hidden" />{busy ? 'Đang mở…' : 'Nhắn tin'}</button>
     </div>}
     {reportOpen && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setReportOpen(false)}><section role="dialog" aria-modal="true" aria-labelledby="report-title" className="w-full max-w-lg bg-white p-5 shadow-2xl sm:p-6" onClick={(event) => event.stopPropagation()}><h2 id="report-title" className="text-lg font-semibold">Gửi báo cáo</h2><p className="mt-1 text-sm text-[#666]">Báo cáo sẽ được quản trị viên xem xét.</p>{reportError && <p role="alert" className="mt-3 text-sm text-red-700">{reportError}</p>}<form className="mt-4 grid gap-3" onSubmit={submitReport}><label className="text-sm">Nội dung báo cáo<select className="mt-1 block h-11 w-full border border-[#ddd] bg-white px-3" value={reportTarget} onChange={(event) => setReportTarget(event.target.value as 'product' | 'user')}><option value="product">Sản phẩm: {product.title}</option><option value="user">Người bán</option></select></label><label className="text-sm">Lý do<textarea className="mt-1 block w-full border border-[#ddd] p-3" minLength={5} maxLength={500} rows={3} required value={reportReason} onChange={(event) => setReportReason(event.target.value)} placeholder="Mô tả lý do báo cáo" /></label><label className="text-sm">Thông tin bổ sung (không bắt buộc)<textarea className="mt-1 block w-full border border-[#ddd] p-3" maxLength={2000} rows={3} value={reportDetails} onChange={(event) => setReportDetails(event.target.value)} placeholder="Cung cấp thêm chi tiết nếu cần" /></label><div className="mt-1 flex justify-end gap-2"><button type="button" className="h-10 border border-[#ddd] px-4 text-sm" onClick={() => setReportOpen(false)}>Đóng</button><button type="submit" disabled={busy} className="h-10 bg-[#ee4d2d] px-4 text-sm font-semibold text-white disabled:opacity-60">{busy ? 'Đang gửi…' : 'Gửi báo cáo'}</button></div></form></section></div>}
   </main>

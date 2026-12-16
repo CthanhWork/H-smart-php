@@ -22,6 +22,7 @@ class CreateProductController
             (bool) ($data['negotiable'] ?? false),
             isset($data['min_price']) ? (int) $data['min_price'] : null,
             $request->file('images', []),
+            array_intersect_key($data, array_flip(['province', 'district', 'operating_status', 'handover_method'])),
         );
 
         return response()->json([

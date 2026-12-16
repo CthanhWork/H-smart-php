@@ -28,7 +28,7 @@ if (($payload['mode'] ?? null) === 'race') {
         echo app(ReleaseEligibleOrderFundsAction::class)->execute(app(WalletLedger::class), app(NotificationService::class));
     } else {
         $request = Request::create('/api/v1/admin/disputes/'.$payload['dispute_id'].'/resolve', 'POST', [
-            'resolution' => 'manual_reconciliation', 'note' => 'Tiếp tục chờ đối soát trong test khóa MySQL.',
+            'resolution' => 'refund_to_buyer_wallet', 'note' => 'Hoàn tiền cho người mua trong test khóa MySQL.',
         ]);
         $request->setUserResolver(fn () => User::findOrFail($payload['admin_id']));
         $response = app(AdminDisputeController::class)->resolve(

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
-import { productRequest, type Product, type ProductImage } from './productApi'
+import { handoverMethodLabel, operatingStatusLabel, productRequest, type Product, type ProductImage } from './productApi'
 
 type FieldErrors = Record<string, string[]>
 type VisionDetection = { label: string; translated_label: string; class_id: number; score: number; bbox: number[] }
@@ -22,7 +22,10 @@ type Props = {
   onSaved?: (id: number) => void
 }
 
+const initialListingDetails = { province: '', district: '', operating_status: '', handover_method: '' }
+
 type SellDraft = {
+  listingDetails?: typeof initialListingDetails
   key: string; title: string; description: string; price: string; categoryId: string
   condition: string; negotiable: boolean; minPrice: string; images: File[]; savedAt: number
 }
@@ -100,12 +103,14 @@ export default function SellPage({ accessToken, userId, userEmail, onBack, editI
   const [categoryId, setCategoryId] = useState('')
   const [categories, setCategories] = useState<Array<{ id: number; name: string }>>([])
   const [editCategory, setEditCategory] = useState<{ id: number; name: string } | null>(null)
+  const [listingDetails, setListingDetails] = useState(initialListingDetails)
   const [condition, setCondition] = useState('good')
   const [negotiable, setNegotiable] = useState(false)
   const [minPrice, setMinPrice] = useState('')
   const [images, setImages] = useState<File[]>([])
   const [imagePreviews, setImagePreviews] = useState<string[]>([])
   const [existingImages, setExistingImages] = useState<ProductImage[]>([])
+  const [useNewCover, setUseNewCover] = useState(false)
   const [removedIds, setRemovedIds] = useState<number[]>([])
   const [errors, setErrors] = useState<FieldErrors>({})
   const [error, setError] = useState('')
@@ -148,7 +153,7 @@ export default function SellPage({ accessToken, userId, userEmail, onBack, editI
       .then((draft) => {
         if (cancelled || !draft) return
         setTitle(draft.title); setDescription(draft.description); setPrice(draft.price)
-        setCategoryId(draft.categoryId); setCondition(draft.condition); setNegotiable(draft.negotiable)
+        setListingDetails(draft.listingDetails ?? initialListingDetails); setCategoryId(draft.categoryId); setCondition(draft.condition); setNegotiable(draft.negotiable)
         setMinPrice(draft.minPrice); setImages(draft.images ?? [])
         setDraftSaveState('saved')
       })
@@ -162,12 +167,12 @@ export default function SellPage({ accessToken, userId, userEmail, onBack, editI
     let cancelled = false
     const timer = window.setTimeout(() => {
       setDraftSaveState('saving')
-      void writeSellDraft({ key: draftKey, title, description, price, categoryId, condition, negotiable, minPrice, images, savedAt: Date.now() })
+      void writeSellDraft({ key: draftKey, title, description, price, categoryId, condition, negotiable, minPrice, images, listingDetails, savedAt: Date.now() })
         .then(() => { if (!cancelled) setDraftSaveState('saved') })
         .catch(() => { if (!cancelled) setDraftSaveState('error') })
     }, 700)
     return () => { cancelled = true; window.clearTimeout(timer) }
-  }, [draftReady, draftCompleted, draftKey, editId, userId, title, description, price, categoryId, condition, negotiable, minPrice, images])
+  }, [draftReady, draftCompleted, draftKey, editId, userId, title, description, price, categoryId, condition, negotiable, minPrice, images, listingDetails])
 
   useEffect(() => {
     const urls = images.map((image) => URL.createObjectURL(image))
@@ -201,6 +206,7 @@ export default function SellPage({ accessToken, userId, userEmail, onBack, editI
         setTitle(data.title); setDescription(data.description); setPrice(String(data.price))
         setCategoryId(String(data.category_id ?? data.category?.id ?? ''))
         setEditCategory(data.category ? { id: data.category.id, name: data.category.name } : null)
+        setListingDetails({ province: data.province ?? '', district: data.district ?? '', operating_status: data.operating_status ?? '', handover_method: data.handover_method ?? '' })
         setCondition(data.condition); setExistingImages(data.images); setRemovedIds([])
         setNegotiable(data.negotiable); setMinPrice(data.min_price ? String(data.min_price) : '')
         setEditReady(true)
@@ -240,11 +246,13 @@ export default function SellPage({ accessToken, userId, userEmail, onBack, editI
     body.append('price', price)
     body.append('category_id', categoryId)
     body.append('condition', condition)
+    for (const [field, value] of Object.entries(listingDetails)) body.append(field, value.trim())
     body.append('negotiable', negotiable ? '1' : '0')
     if (negotiable && minPrice) body.append('min_price', minPrice)
     images.forEach((file) => body.append('images[]', file))
     if (editId) {
       body.append('_method', 'PATCH')
+      if (useNewCover && images.length) body.append('new_cover', '1')
       removedIds.forEach((id) => body.append('remove_image_ids[]', String(id)))
       existingImages.filter((image) => !removedIds.includes(image.id)).forEach((image) => body.append('image_order[]', String(image.id)))
     }
@@ -269,6 +277,7 @@ export default function SellPage({ accessToken, userId, userEmail, onBack, editI
       setDescription('')
       setPrice('')
       if (categories[0]) setCategoryId(String(categories[0].id))
+      setListingDetails(initialListingDetails)
       setCondition('good')
       setNegotiable(false)
       setMinPrice('')
@@ -346,7 +355,6 @@ export default function SellPage({ accessToken, userId, userEmail, onBack, editI
       <main className="max-w-frame mx-auto px-4 xl:px-0 py-16">
         <div className="max-w-lg mx-auto rounded-3xl border border-black/10 bg-white p-8 md:p-10 text-center shadow-sm">
           <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-[#f1f0ed] text-2xl">＋</span>
-          <span className="mt-5 block text-xs uppercase tracking-wider text-black/55">{editId ? 'Chỉnh sửa sản phẩm' : 'Đăng bán'}</span>
           <h1 className="font-satoshi font-bold tracking-tight text-3xl md:text-4xl mt-2">Bắt đầu bán món đồ của bạn</h1>
           <button
             type="button"
@@ -365,7 +373,9 @@ export default function SellPage({ accessToken, userId, userEmail, onBack, editI
 
   const categoryName = categories.find((item) => String(item.id) === categoryId)?.name ?? 'Chưa chọn danh mục'
   const conditionName: Record<string, string> = { new: 'Mới', like_new: 'Như mới', good: 'Còn tốt', fair: 'Đã qua sử dụng' }
-  const previewUrl = imagePreviews[0] ?? existingImages.find((image) => !removedIds.includes(image.id))?.url
+  const firstRetainedImage = existingImages.find((image) => !removedIds.includes(image.id))
+  const hasNewCover = !firstRetainedImage || (useNewCover && images.length > 0)
+  const previewUrl = hasNewCover ? imagePreviews[0] : firstRetainedImage?.url
   const totalImages = existingImages.filter((image) => !removedIds.includes(image.id)).length + images.length
   const previewCard = <div className="overflow-hidden rounded-2xl border border-black/10 bg-white shadow-sm">
     <div className="border-b border-black/10 p-4"><p className="text-xs font-semibold uppercase tracking-wider text-black/50">Xem trước tin đăng</p></div>
@@ -378,7 +388,6 @@ export default function SellPage({ accessToken, userId, userEmail, onBack, editI
       <button onClick={onBack} className="text-sm text-black/60 hover:text-black mb-5">← Quay lại</button>
 
       <div className="mb-8 md:mb-10">
-        <span className="text-xs uppercase tracking-wider text-black/55">{editId ? 'Chỉnh sửa sản phẩm' : 'Đăng bán'}</span>
         <h1 className="font-satoshi font-bold tracking-tight text-3xl md:text-5xl mt-2">{editId ? 'Hoàn thiện tin đăng' : 'Đăng bán'}</h1>
         <nav aria-label="Các bước đăng bán" className="mt-7 grid grid-cols-3 max-w-2xl">
           {[['01', 'Ảnh sản phẩm', 'sell-photos'], ['02', 'Thông tin', 'sell-details'], ['03', 'Giá bán', 'sell-price']].map(([number, label, href]) => (
@@ -389,7 +398,7 @@ export default function SellPage({ accessToken, userId, userEmail, onBack, editI
       </div>
 
       <details className="mb-5 rounded-2xl border border-black/10 bg-[#faf9f7] lg:hidden">
-        <summary className="cursor-pointer px-4 py-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-black/30"><span>Xem trước tin đăng</span><span className="ml-2 text-xs font-normal text-black/50">Cập nhật theo nội dung bạn nhập</span></summary>
+        <summary className="cursor-pointer px-4 py-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-black/30">Xem trước tin đăng</summary>
         <div className="border-t border-black/10 p-3">{previewCard}</div>
       </details>
 
@@ -405,17 +414,18 @@ export default function SellPage({ accessToken, userId, userEmail, onBack, editI
 
           <form onSubmit={submit} encType="multipart/form-data" className="mt-6 flex flex-col gap-5">
             <section id="sell-photos" className="scroll-mt-40 rounded-3xl border border-black/10 bg-white p-5 md:p-7">
-              <div className="flex items-start justify-between gap-4"><div><p className="text-xs font-semibold uppercase tracking-wider text-black/50">Bước 1</p><h2 className="mt-1 text-xl font-semibold">Ảnh sản phẩm</h2></div><span className="shrink-0 rounded-full bg-[#f1f0ed] px-3 py-1 text-xs">{totalImages}/5 ảnh</span></div>
+              <div className="flex items-start justify-between gap-4"><div><h2 className="mt-1 text-xl font-semibold">Ảnh sản phẩm</h2></div><span className="shrink-0 rounded-full bg-[#f1f0ed] px-3 py-1 text-xs">{totalImages}/5 ảnh</span></div>
               {editId && existingImages.length > 0 && (
                 <div className="mt-5"><strong className="text-xs uppercase tracking-wider text-black/55">Ảnh hiện tại · sắp xếp bằng mũi tên</strong><div className="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-3">
                   {existingImages.map((image, index) => <div key={image.id} className={`rounded-2xl overflow-hidden border bg-white p-2 ${removedIds.includes(image.id) ? 'opacity-50 border-red-300' : 'border-black/10'}`}>
                     <div className="relative"><img src={image.url} alt={`Ảnh ${index + 1}`} width={320} height={320} loading="lazy" className="w-full aspect-square object-cover rounded-xl" /><button type="button" aria-label={removedIds.includes(image.id) ? `Hoàn tác xóa ảnh ${index + 1}` : `Xóa ảnh ${index + 1}`} onClick={() => setRemovedIds((current) => current.includes(image.id) ? current.filter((id) => id !== image.id) : [...current, image.id])} className={`absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full text-xl leading-none shadow-md ${removedIds.includes(image.id) ? 'bg-black/75 text-white' : 'bg-white/95 text-red-600 hover:bg-red-50'}`}>{removedIds.includes(image.id) ? '↶' : '×'}</button></div>
+                    {!removedIds.includes(image.id) && <button type="button" aria-label={`Chọn ảnh hiện tại ${index + 1} làm ảnh bìa`} aria-pressed={!hasNewCover && image.id === firstRetainedImage?.id} onClick={() => { setUseNewCover(false); setExistingImages((current) => [image, ...current.filter(({ id }) => id !== image.id)]) }} className="mt-2 w-full rounded-md border border-black/15 px-2 py-2 text-xs font-semibold">{!hasNewCover && image.id === firstRetainedImage?.id ? 'Ảnh bìa' : 'Đặt làm ảnh bìa'}</button>}
                     <div className="flex gap-1 mt-2"><button type="button" aria-label="Đưa ảnh lên trước" disabled={index === 0} onClick={() => setExistingImages((current) => { const next = [...current]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; return next })} className="flex-1 text-xs py-1 rounded-md border border-black/20 disabled:opacity-40">↑</button><button type="button" aria-label="Đưa ảnh ra sau" disabled={index === existingImages.length - 1} onClick={() => setExistingImages((current) => { const next = [...current]; [next[index], next[index + 1]] = [next[index + 1], next[index]]; return next })} className="flex-1 text-xs py-1 rounded-md border border-black/20 disabled:opacity-40">↓</button></div>
                   </div>)}
                 </div></div>
               )}
               <label htmlFor="sell-image-input" className="mt-5 flex min-h-36 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-black/20 bg-[#faf9f7] px-5 py-6 text-center hover:border-black/50 hover:bg-[#f6f5f2]">
-                <span className="text-3xl leading-none" aria-hidden="true">＋</span><span className="mt-2 text-sm font-semibold">Chọn ảnh từ thiết bị</span><span className="mt-1 text-xs text-black/55">JPEG, PNG hoặc WebP · tối đa 10 MB mỗi ảnh</span><span className="mt-2 max-w-md text-xs leading-relaxed text-black/50">Chụp nơi đủ sáng, lấy nét rõ và thêm ảnh các góc hoặc khuyết điểm nếu có. Tránh để lộ thông tin cá nhân trong ảnh.</span>
+                <span className="text-3xl leading-none" aria-hidden="true">＋</span><span className="mt-2 text-sm font-semibold">Chọn ảnh từ thiết bị</span><span className="mt-1 text-xs text-black/55">JPEG, PNG hoặc WebP · tối đa 10 MB mỗi ảnh</span><span className="mt-2 max-w-md text-xs leading-relaxed text-black/50">Chụp toàn bộ món đồ ở nơi đủ sáng. Thêm ảnh tem model, phụ kiện đi kèm, vết xước hoặc chỗ hỏng. Che thông tin cá nhân trước khi tải ảnh.</span>
                 <input id="sell-image-input" ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(event) => {
                   const selected = Array.from(event.target.files ?? [])
                   const retainedCount = existingImages.filter((image) => !removedIds.includes(image.id)).length
@@ -423,14 +433,14 @@ export default function SellPage({ accessToken, userId, userEmail, onBack, editI
                   setErrors((current) => ({ ...current, images: [] })); setImages((current) => [...current, ...selected]); setVisionResult(null); setVisionError(''); event.target.value = ''
                 }} className="sr-only" />
               </label>
-              {imagePreviews.length > 0 && <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">{imagePreviews.map((src, index) => <div key={`${src}-${index}`} className="overflow-hidden rounded-xl border border-black/10 bg-white"><div className="relative"><img src={src} alt={`Ảnh chi tiết đã chọn ${index + 1}`} className="aspect-square w-full object-cover" /><button type="button" aria-label={`Xóa ảnh ${index + 1}`} onClick={() => { setImages((current) => current.filter((_, itemIndex) => itemIndex !== index)); setVisionResult(null); setVisionError('') }} className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-white/95 text-xl leading-none text-red-600 shadow-md hover:bg-red-50">×</button></div></div>)}</div>}
+              {imagePreviews.length > 0 && <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">{imagePreviews.map((src, index) => <div key={`${src}-${index}`} className="overflow-hidden rounded-xl border border-black/10 bg-white"><div className="relative"><img src={src} alt={`Ảnh chi tiết đã chọn ${index + 1}`} className="aspect-square w-full object-cover" /><button type="button" aria-label={`Xóa ảnh ${index + 1}`} onClick={() => { setImages((current) => current.filter((_, itemIndex) => itemIndex !== index)); if (images.length === 1) setUseNewCover(false); setVisionResult(null); setVisionError('') }} className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-white/95 text-xl leading-none text-red-600 shadow-md hover:bg-red-50">×</button></div><button type="button" aria-label={`Chọn ảnh mới ${index + 1} làm ảnh bìa`} aria-pressed={hasNewCover && index === 0} onClick={() => { setUseNewCover(true); setImages((current) => [current[index], ...current.filter((_, fileIndex) => fileIndex !== index)]); setVisionResult(null); setVisionError('') }} className="w-full border-t border-black/10 px-2 py-2 text-xs font-semibold">{hasNewCover && index === 0 ? 'Ảnh bìa' : 'Đặt làm ảnh bìa'}</button></div>)}</div>}
               {images.length > 0 && <div className="mt-4 rounded-2xl border border-black/10 p-4"><div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm font-medium">Nhận diện ảnh</p><button type="button" onClick={() => void analyzeSelectedImage()} disabled={visionLoading} className="rounded-full border border-black/15 bg-white px-4 py-2 text-xs font-medium hover:bg-black/[0.03] disabled:opacity-50">{visionLoading ? 'Đang phân tích…' : 'Phân tích ảnh'}</button></div>
                 {visionError && <p className="mt-3 text-xs text-red-700" role="alert">{visionError}</p>}{visionResult && <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-black/10 pt-3" role="status"><p className="text-sm">Nhận diện: <strong>{visionResult.translated_label}</strong> <span className="text-xs text-black/55">({Math.round(visionResult.confidence * 100)}%)</span></p>{visionResult.confidence > 0 && <button type="button" onClick={() => setTitle(visionResult.translated_label)} className="rounded-full bg-black px-3 py-1.5 text-xs font-medium text-white">Dùng tên này</button>}{visionResult.detections.length > 1 && <ul className="w-full space-y-1 text-xs text-black/55">{visionResult.detections.slice(0, 5).map((item, index) => <li key={`${item.class_id}-${index}`}>{item.translated_label} · {Math.round(item.score * 100)}%</li>)}</ul>}{visionResult.num_detections === 0 && <p className="w-full text-xs text-black/55">Không nhận diện được vật thể.</p>}</div>}</div>}
               {errors.images && <p className="mt-2 text-xs text-[#FF3333]">{errors.images[0]}</p>}
             </section>
 
             <section id="sell-details" className="scroll-mt-40 rounded-3xl border border-black/10 bg-white p-5 md:p-7">
-              <p className="text-xs font-semibold uppercase tracking-wider text-black/50">Bước 2</p><h2 className="mt-1 mb-5 text-xl font-semibold">Thông tin sản phẩm</h2>
+              <h2 className="mt-1 mb-5 text-xl font-semibold">Thông tin sản phẩm</h2>
               <div>
               <label htmlFor="sell-title" className="block text-sm font-medium mb-1.5">Tên sản phẩm <span className="text-black/40">· bắt buộc</span></label>
               <input
@@ -506,8 +516,34 @@ export default function SellPage({ accessToken, userId, userEmail, onBack, editI
 
             </section>
 
+            <section className="rounded-3xl border border-black/10 bg-white p-5 md:p-7" aria-labelledby="sell-handover-title">
+              <h2 id="sell-handover-title" className="mb-4 text-xl font-semibold">Hoạt động và giao nhận</h2>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="grid gap-1 text-sm font-medium">Tỉnh hoặc thành phố
+                  <input className="rounded-xl border border-black/20 px-3 py-2" maxLength={100} required={Boolean(listingDetails.district.trim())} value={listingDetails.province} onChange={(event) => setListingDetails({ ...listingDetails, province: event.target.value })} />
+                </label>
+                <label className="grid gap-1 text-sm font-medium">Quận, huyện hoặc khu vực
+                  <input className="rounded-xl border border-black/20 px-3 py-2" maxLength={100} value={listingDetails.district} onChange={(event) => setListingDetails({ ...listingDetails, district: event.target.value })} />
+                </label>
+                <label className="grid gap-1 text-sm font-medium">Tình trạng hoạt động
+                  <select className="rounded-xl border border-black/20 px-3 py-2" value={listingDetails.operating_status} onChange={(event) => setListingDetails({ ...listingDetails, operating_status: event.target.value })}>
+                    <option value="">Chưa cung cấp</option>
+                    {Object.entries(operatingStatusLabel).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                  </select>
+                </label>
+                <label className="grid gap-1 text-sm font-medium">Hình thức giao nhận
+                  <select className="rounded-xl border border-black/20 px-3 py-2" value={listingDetails.handover_method} onChange={(event) => setListingDetails({ ...listingDetails, handover_method: event.target.value })}>
+                    <option value="">Chưa cung cấp</option>
+                    {Object.entries(handoverMethodLabel).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                  </select>
+                </label>
+              </div>
+              <p className="mt-3 text-xs text-black/60">Chỉ ghi khu vực. Không nhập địa chỉ nhà cụ thể.</p>
+              {Object.keys(listingDetails).map((field) => errors[field]?.[0] && <p key={field} role="alert" className="mt-2 text-sm text-red-700">{errors[field][0]}</p>)}
+            </section>
+
             <section id="sell-price" className="scroll-mt-40 rounded-3xl border border-black/10 bg-white p-5 md:p-7">
-              <p className="text-xs font-semibold uppercase tracking-wider text-black/50">Bước 3</p><h2 className="mt-1 mb-5 text-xl font-semibold">Đặt giá bán</h2>
+              <h2 className="mt-1 mb-5 text-xl font-semibold">Đặt giá bán</h2>
               <label htmlFor="sell-price-input" className="block text-sm font-medium mb-1.5">Giá bán (VND)</label>
               <input id="sell-price-input" name="price" type="text" inputMode="numeric" autoComplete="off" value={formatVnd(price)} onChange={(event) => updateVndInput(event, setPrice)} required aria-invalid={Boolean(errors.price)} aria-describedby={errors.price ? 'sell-price-error' : 'sell-price-hint'} className="w-full rounded-2xl border border-black/20 px-5 py-3 text-sm outline-none focus-visible:border-black focus-visible:ring-2 focus-visible:ring-black/20" />
               <div className="mt-2 flex flex-wrap items-center gap-3"><button type="button" onClick={() => void suggestPrice()} disabled={priceSuggestionLoading || !title.trim() || !categoryId} className="rounded-full border border-black/15 bg-[#faf9f7] px-4 py-2 text-xs font-medium hover:bg-black/[0.05] disabled:opacity-50">{priceSuggestionLoading ? 'Đang tham khảo giá…' : 'Gợi ý giá bằng AI'}</button><p id="sell-price-hint" className="text-xs text-black/55">Tham khảo tin tương tự đang bán trên H-Smart.</p></div>

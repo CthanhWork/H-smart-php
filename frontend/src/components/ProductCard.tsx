@@ -36,6 +36,7 @@ export default function ProductCard({ product, onClick, onToggleFavorite, favori
       <span className="grid content-start gap-1.5 p-2.5 sm:p-3">
         <span className="truncate text-[11px] font-semibold leading-tight text-[#888]">{product.category?.name || 'Chưa phân loại'}</span>
         <span className="line-clamp-2 min-h-9 text-[13px] font-medium leading-[1.4] text-[#222]">{product.title}</span>
+        {product.province && <span className="truncate text-xs text-[#666]">{product.province}</span>}
         {hasReviews && <span className="flex items-center gap-1 text-xs text-[#777]"><Star size={12} className="fill-[#ee4d2d] text-[#ee4d2d]" /><span className="font-semibold text-[#ee4d2d]">{product.rating_average?.toFixed(1)}</span><span>({product.review_count})</span></span>}
         <span className="flex min-w-0 items-center justify-between gap-2 pt-0.5">
           <span className="truncate text-[15px] font-bold text-[#ee4d2d]">{money(product.price)} <span className="text-[11px]">₫</span></span>

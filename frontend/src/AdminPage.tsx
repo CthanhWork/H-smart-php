@@ -9,11 +9,10 @@ import AdminWithdrawalPage from './AdminWithdrawalPage'
 import AdminDisputePage from './AdminDisputePage'
 import AdminPromotionPage from './AdminPromotionPage'
 import AdminMarketplaceSettingsPage from './AdminMarketplaceSettingsPage'
-import AdminPaymentReconciliationPage from './AdminPaymentReconciliationPage'
 import RevenuePage from './RevenuePage'
 
 type Props = { accessToken: string; userId: number; navigate: (path: string) => void; onLogout: () => void }
-type Section = 'overview' | 'reports' | 'orders' | 'audit' | 'management' | 'messages' | 'withdrawals' | 'disputes' | 'promotions' | 'settings' | 'reconciliation' | 'revenue'
+type Section = 'overview' | 'reports' | 'orders' | 'audit' | 'management' | 'messages' | 'withdrawals' | 'disputes' | 'promotions' | 'settings' | 'revenue'
 const number = (value: number) => new Intl.NumberFormat('vi-VN').format(value)
 const date = (value: string) => new Date(value).toLocaleString('vi-VN', { dateStyle: 'medium', timeStyle: 'short' })
 const statusNames: Record<string, string> = { pending_payment: 'Chờ thanh toán', paid: 'Đã thanh toán', processing: 'Đang xử lý', shipping: 'Đang giao', completed: 'Hoàn tất', cancelled: 'Đã hủy', pending: 'Chờ xử lý', actioned: 'Đã xử lý', dismissed: 'Đã bỏ qua' }
@@ -48,7 +47,6 @@ export default function AdminPage({ accessToken, userId, navigate, onLogout }: P
     { id: 'disputes', label: 'Khiếu nại đơn hàng', Icon: AlertTriangle },
     { id: 'promotions', label: 'Gói ưu tiên tin', Icon: Megaphone },
     { id: 'settings', label: 'Biểu phí marketplace', Icon: Shield },
-    { id: 'reconciliation', label: 'Đối soát thanh toán', Icon: Receipt },
     { id: 'messages', label: 'Tin nhắn hỗ trợ', Icon: MessageCircle },
     { id: 'audit', label: 'Lịch sử thao tác', Icon: Activity },
     { id: 'management', label: 'Quản lý hệ thống', Icon: Boxes },
@@ -150,7 +148,6 @@ export default function AdminPage({ accessToken, userId, navigate, onLogout }: P
         {section === 'disputes' && <AdminDisputePage accessToken={accessToken} />}
         {section === 'promotions' && <AdminPromotionPage accessToken={accessToken} />}
         {section === 'settings' && <AdminMarketplaceSettingsPage accessToken={accessToken} />}
-        {section === 'reconciliation' && <AdminPaymentReconciliationPage accessToken={accessToken} />}
         {section === 'revenue' && <RevenuePage accessToken={accessToken} admin />}
         {section === 'messages' && <MessagePages accessToken={accessToken} userId={userId} navigate={navigate} isAdmin />}
       </div>

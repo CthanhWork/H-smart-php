@@ -8,7 +8,6 @@ use App\Modules\Admin\Http\Controllers\AdminDeliveryController;
 use App\Modules\Admin\Http\Controllers\AdminDisputeController;
 use App\Modules\Admin\Http\Controllers\AdminMarketplaceSettingsController;
 use App\Modules\Admin\Http\Controllers\AdminOrderController;
-use App\Modules\Admin\Http\Controllers\AdminPaymentReconciliationController;
 use App\Modules\Admin\Http\Controllers\AdminProductApproveController;
 use App\Modules\Admin\Http\Controllers\AdminProductHideController;
 use App\Modules\Admin\Http\Controllers\AdminProductPendingController;
@@ -43,9 +42,7 @@ Route::prefix('v1/admin')
         Route::get('promotions', [AdminPromotionController::class, 'index']);
         Route::get('marketplace-settings', [AdminMarketplaceSettingsController::class, 'show']);
         Route::patch('marketplace-settings', [AdminMarketplaceSettingsController::class, 'update']);
-        Route::get('payment-reconciliations', [AdminPaymentReconciliationController::class, 'index']);
-        // Legacy VietQR reconciliation may be read for audit, but cannot create
-        // new bank-backed payment confirmations in the Sandbox-only project.
+        // Keep rejecting stale clients that try to submit legacy VietQR payments.
         Route::post('payment-reconciliations', fn () => response()->json([
             'status' => 'error',
             'message' => 'Đối soát VietQR chỉ còn tra cứu lịch sử; không nhận ghi nhận giao dịch mới.',

@@ -73,6 +73,7 @@ services:
       DB_DATABASE: hsmart
       DB_USERNAME: hsmart
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      CACHE_STORE: file
       MAIL_MAILER: smtp
       MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
       MAIL_PORT: ${MAIL_PORT:-587}

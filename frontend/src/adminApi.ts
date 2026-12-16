@@ -52,7 +52,6 @@ export type AdminOrder = { id: number; status: string; total_amount: number; pro
 export type AdminAuditLog = { id: number; action: string; subject_type: string; subject_id: number | null; summary: string; details: Record<string, unknown> | null; created_at: string; admin: User | null }
 export type AdminPageResult<T> = { data: T[]; current_page: number; last_page: number; total: number }
 export type MarketplaceSettings = { commission_rate: number; shipping_fee: number; listing_free_monthly: number; listing_fee: number; boost_price: number; boost_days: number; vip_price: number; vip_days: number; promotion_slots: number; cod_deposit_percent: number }
-export type PaymentReconciliation = { id: number; provider: string; payment_reference: string; bank_reference: string; amount: number; status: string; order_id: number | null; evidence_note: string; reconciled_at: string | null; created_at: string }
 
 async function adminRequest<T>(
   path: string,
@@ -86,9 +85,6 @@ export async function updateMarketplaceSettings(token: string, values: Marketpla
   return (await adminRequest<MarketplaceSettings>('marketplace-settings', token, { method: 'PATCH', body: JSON.stringify(values) })).data
 }
 
-export async function getPaymentReconciliations(token: string): Promise<{ data: PaymentReconciliation[]; current_page: number; last_page: number }> {
-  return (await adminRequest<{ data: PaymentReconciliation[]; current_page: number; last_page: number }>('payment-reconciliations', token)).data
-}
 
 export async function getPendingProducts(token: string, page = 1): Promise<PaginatedProducts> {
   const result = await adminRequest<PaginatedProducts>(`products/pending?page=${page}`, token)

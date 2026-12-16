@@ -65,3 +65,8 @@ Artisan::command('products:expire-promotions', function (\App\Modules\Product\Se
 })->purpose('Tự hết hạn gói đẩy và VIP');
 
 Schedule::command('products:expire-promotions')->everyMinute()->withoutOverlapping();
+
+Artisan::command('products:listing-lifecycle', function (\App\Modules\Product\Services\ListingLifecycleService $lifecycle, \App\Modules\Product\Services\ProductPromotionService $promotions, \App\Modules\Notification\Services\NotificationService $notifications) {
+    $this->info('Đã gửi '.$lifecycle->run($notifications).' cảnh báo tin đăng và '.$promotions->notifyExpiring($notifications).' cảnh báo gói ưu tiên.');
+})->purpose('Nhắc hạn mức miễn phí, tin đăng lâu ngày và gói ưu tiên sắp hết hạn');
+Schedule::command('products:listing-lifecycle')->hourly()->withoutOverlapping();

@@ -23,12 +23,14 @@ class CreateProductAction
         bool $negotiable,
         ?int $minPrice,
         array $images,
+        array $listingDetails = [],
     ): Product {
         $stored = [];
 
         try {
-            return DB::transaction(function () use ($sellerId, $title, $description, $price, $categoryId, $condition, $negotiable, $minPrice, $images, &$stored): Product {
+            return DB::transaction(function () use ($sellerId, $title, $description, $price, $categoryId, $condition, $negotiable, $minPrice, $images, $listingDetails, &$stored): Product {
                 $product = Product::create([
+                    ...$listingDetails,
                     'seller_id' => $sellerId,
                     'title' => $title,
                     'description' => $description,

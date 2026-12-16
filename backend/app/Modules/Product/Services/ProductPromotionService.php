@@ -5,6 +5,8 @@ namespace App\Modules\Product\Services;
 use App\Modules\Admin\Services\MarketplaceSettings;
 use App\Modules\Product\Models\Product;
 use App\Modules\Product\Models\ProductPromotion;
+use App\Modules\Notification\Models\InAppNotification;
+use App\Modules\Notification\Services\NotificationService;
 use App\Modules\Wallet\Services\WalletLedger;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
@@ -73,5 +75,28 @@ class ProductPromotionService
     public function expire(): int
     {
         return ProductPromotion::where('status', 'active')->where('expires_at', '<=', now())->update(['status' => 'expired', 'updated_at' => now()]);
+    }
+
+    public function notifyExpiring(NotificationService $notifications): int
+    {
+        $count = 0;
+        $promotions = ProductPromotion::with(['seller', 'product'])->where('status', 'active')
+            ->where('starts_at', '<=', now())->whereBetween('expires_at', [now(), now()->addHours(24)])->get();
+        foreach ($promotions as $promotion) {
+            if (!$promotion->product || !$promotion->seller || ProductPromotion::where('product_id', $promotion->product_id)->where('package_type', $promotion->package_type)->where('status', 'active')->where('starts_at', '>', $promotion->expires_at)->exists()) continue;
+            $key = 'promotion:'.$promotion->id.':24h';
+            if (InAppNotification::where('recipient_id', $promotion->seller_id)->where('type', 'product_promotion_expiring')->whereJsonContains('data->key', $key)->exists()) continue;
+            $notifications->send($promotion->seller, null, 'product_promotion_expiring', 'Gói ưu tiên sắp hết hạn', 'Gói '.strtoupper($promotion->package_type).' của tin “'.$promotion->product->title.'” sẽ hết hạn trong 24 giờ.', '/me/products', ['key' => $key, 'product_id' => $promotion->product_id]);
+            $count++;
+        }
+        $expired = ProductPromotion::with(['seller', 'product'])->where('status', 'active')->where('expires_at', '<=', now())->get();
+        foreach ($expired as $promotion) {
+            if (!$promotion->product || !$promotion->seller) continue;
+            $key = 'promotion:'.$promotion->id.':expired';
+            if (InAppNotification::where('recipient_id', $promotion->seller_id)->where('type', 'product_promotion_expired')->whereJsonContains('data->key', $key)->exists()) continue;
+            $notifications->send($promotion->seller, null, 'product_promotion_expired', 'Gói ưu tiên đã hết hạn', 'Gói '.strtoupper($promotion->package_type).' của tin “'.$promotion->product->title.'” đã hết hạn. Tin vẫn tiếp tục hiển thị như bình thường.', '/me/products', ['key' => $key, 'product_id' => $promotion->product_id]);
+            $count++;
+        }
+        return $count;
     }
 }

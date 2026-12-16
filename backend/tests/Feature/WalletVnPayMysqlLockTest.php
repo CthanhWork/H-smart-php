@@ -107,6 +107,7 @@ class WalletVnPayMysqlLockTest extends TestCase
         ]);
         $dispute = OrderDispute::create([
             'order_id' => $order->id, 'opened_by' => $buyer->id, 'status' => 'open',
+            'buyer_wallet_refund_consent_at' => now(),
             'reason' => 'Khiếu nại QA', 'details' => 'Kiểm tra khóa cạnh tranh MySQL.',
         ]);
         app(WalletLedger::class)->bookOrderEscrow($order, 'vnpay_mock');
@@ -128,12 +129,14 @@ class WalletVnPayMysqlLockTest extends TestCase
             $this->assertTrue($release->isSuccessful(), $release->getErrorOutput().' '.$release->getOutput());
             $this->assertTrue($resolve->isSuccessful(), $resolve->getErrorOutput().' '.$resolve->getOutput());
             $this->assertSame('0', trim($release->getOutput()));
-            $this->assertSame('reconciliation_pending', trim($resolve->getOutput()));
-            $this->assertSame('held', $order->fresh()->payout_status);
-            $this->assertSame('reconciliation_pending', $dispute->fresh()->status);
+            $this->assertSame('resolved', trim($resolve->getOutput()));
+            $this->assertSame('refunded_to_wallet', $order->fresh()->payout_status);
+            $this->assertSame('resolved', $dispute->fresh()->status);
             $this->assertSame(0, app(WalletLedger::class)->balance((int) $seller->id)['available']);
-            $this->assertSame(98_000, app(WalletLedger::class)->balance((int) $seller->id)['pending_release']);
+            $this->assertSame(0, app(WalletLedger::class)->balance((int) $seller->id)['pending_release']);
+            $this->assertSame(100_000, app(WalletLedger::class)->balance((int) $buyer->id)['available']);
             $this->assertSame(0, DB::table('wallet_transactions')->where('reference', 'ORDER_RELEASE_'.$order->id)->count());
+            $this->assertSame(1, DB::table('wallet_transactions')->where('reference', 'ORDER_REFUND_WALLET_'.$order->id)->count());
         } finally {
             $transactionIds = DB::table('wallet_transactions')->where('source_type', 'order')->where('source_id', $order->id)->pluck('id');
             DB::table('wallet_entries')->whereIn('wallet_transaction_id', $transactionIds)->delete();

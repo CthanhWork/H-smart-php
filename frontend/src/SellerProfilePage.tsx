@@ -50,7 +50,7 @@ export default function SellerProfilePage({ sellerId, accessToken, navigate }: P
           <div className="flex flex-wrap items-start justify-between gap-5">
             <div className="flex items-center gap-4">
               <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-[#fff1eb] text-[#e65332]"><ShieldCheck size={25} /></span>
-              <div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-black/45">Hồ sơ người bán</p><h1 className="mt-1 text-2xl font-bold sm:text-3xl">{seller.name}</h1><p className="mt-2 flex items-center gap-1.5 text-sm text-black/55"><CalendarDays size={15} />Tham gia {seller.joined_at ? new Intl.DateTimeFormat('vi-VN', { dateStyle: 'medium' }).format(new Date(seller.joined_at)) : 'H-Smart'}</p></div>
+              <div><h1 className="mt-1 text-2xl font-bold sm:text-3xl">{seller.name}</h1><p className="mt-2 flex items-center gap-1.5 text-sm text-black/55"><CalendarDays size={15} />Tham gia {seller.joined_at ? new Intl.DateTimeFormat('vi-VN', { dateStyle: 'medium' }).format(new Date(seller.joined_at)) : 'H-Smart'}</p></div>
             </div>
             <div className="grid min-w-[220px] grid-cols-2 gap-3 text-center">
               <div className="rounded-xl bg-[#f7f7f7] px-4 py-3"><p className="text-xl font-bold">{seller.completed_sales_count}</p><p className="mt-1 text-xs text-black/55">Giao dịch hoàn tất</p></div>

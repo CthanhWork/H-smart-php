@@ -24,9 +24,13 @@ class AdvanceOrderAction
                     throw new ConflictHttpException('Đơn cần được thanh toán hoặc đặt theo COD trước khi xác nhận.');
                 }
                 $order->update(['status' => Order::STATUS_PROCESSING, 'confirmed_at' => now()]);
+            } elseif ($action === 'ready_for_pickup') {
+                abort_unless($order->seller_id === $userId, 404);
+                abort_unless($order->handover_method === 'pickup' && $order->status === Order::STATUS_PROCESSING, 409, 'Đơn chưa thể chuyển sang chờ nhận trực tiếp.');
+                $order->update(['status' => Order::STATUS_SHIPPING]);
             } elseif ($action === 'ship') {
                 abort_unless($order->seller_id === $userId, 404);
-                if ($order->status !== Order::STATUS_PROCESSING) {
+                if ($order->status !== Order::STATUS_PROCESSING || $order->handover_method === 'pickup') {
                     throw new ConflictHttpException('Đơn hàng chưa sẵn sàng để gửi.');
                 }
                 $order->update([

@@ -30,13 +30,25 @@ class DatabaseSeeder extends Seeder
                 'status' => 'active',
                 'full_name' => 'Quản trị viên',
             ];
-            $legacyAdmin = User::where('email', 'admin@hsmart.local')->first();
-
-            if ($legacyAdmin && password_verify('Admin@123456', $legacyAdmin->password_hash)) {
-                $legacyAdmin->email = $adminEmail;
-                $legacyAdmin->fill($attributes)->save();
+            $admin = User::where('email', $adminEmail)->first();
+            if (! $admin) {
+                $admin = User::where('username', 'admin')->where('role', 'admin')->first();
+            }
+            if (! $admin) {
+                $legacyAdmin = User::where('email', 'admin@hsmart.local')->first();
+                if ($legacyAdmin && password_verify('Admin@123456', $legacyAdmin->password_hash)) {
+                    $admin = $legacyAdmin;
+                }
+            }
+            if ($admin) {
+                $admin->email = $adminEmail;
+                $admin->fill(['username' => 'admin', 'role' => 'admin', 'status' => 'active', 'full_name' => 'Quản trị viên']);
+                if (password_verify('Admin@123456', $admin->password_hash)) {
+                    $admin->password_hash = password_hash($adminPassword, PASSWORD_ARGON2ID);
+                }
+                $admin->save();
             } else {
-                User::firstOrCreate(['email' => $adminEmail], $attributes);
+                User::create(['email' => $adminEmail, ...$attributes]);
             }
         } else {
             // The initial SQL snapshot contains a publicly known admin password.

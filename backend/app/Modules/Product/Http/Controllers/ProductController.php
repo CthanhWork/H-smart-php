@@ -26,11 +26,29 @@ class ProductController
         ));
     }
 
+    public function regions(): JsonResponse
+    {
+        $regions = Product::query()
+            ->where('status', Product::STATUS_ACTIVE)
+            ->whereNotNull('province')
+            ->where('province', '<>', '')
+            ->select('province')
+            ->distinct()
+            ->orderBy('province')
+            ->pluck('province');
+
+        return response()->json(['status' => 'success', 'data' => $regions]);
+    }
+
     public function mine(ListProductsRequest $request): JsonResponse
     {
         $query = Product::query()->with('publication')->where('seller_id', $request->user()->id);
         if ($status = $request->input('filter.status')) {
             $query->where('status', $status);
+        }
+        $age = $request->input('filter.age_days');
+        if (in_array((int) $age, [30, 60, 90], true)) {
+            $query->where('status', Product::STATUS_ACTIVE)->whereHas('publication', fn (Builder $publication) => $publication->whereNotNull('published_at')->where('published_at', '<=', now()->subDays((int) $age)));
         }
 
         return $this->page($request, $query);
@@ -62,6 +80,7 @@ class ProductController
         match ($request->input('sort', $request->input('filter.sort', 'newest'))) {
             'price_asc' => $results->orderBy('price')->orderByDesc('id'),
             'price_desc' => $results->orderByDesc('price')->orderByDesc('id'),
+            'oldest' => $results->orderByRaw('(SELECT published_at FROM product_publications WHERE product_publications.product_id = products.id) IS NULL')->orderByRaw('(SELECT published_at FROM product_publications WHERE product_publications.product_id = products.id) ASC')->orderBy('id'),
             default => $results->orderByDesc('created_at')->orderByDesc('id'),
         };
         $results = $results
@@ -120,5 +139,11 @@ class ProductController
         $action->execute($id, (int) $request->user()->id);
 
         return response()->json(['status' => 'success', 'message' => 'Đã xóa sản phẩm.', 'data' => null]);
+    }
+
+    public function reconfirm(Request $request, int $id, \App\Modules\Product\Services\ListingLifecycleService $lifecycle): JsonResponse
+    {
+        $product = $lifecycle->reconfirm((int) $request->user()->id, $id);
+        return response()->json(['status' => 'success', 'message' => 'Đã xác nhận sản phẩm vẫn còn bán.', 'data' => new ProductResource($product->load(['publication', 'images', 'category', 'seller', 'currentPromotion', 'nextPromotion']))]);
     }
 }

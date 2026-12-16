@@ -15,6 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class ListedPriceOrderTest extends TestCase
 {
@@ -76,6 +77,48 @@ class ListedPriceOrderTest extends TestCase
         $this->assertSame(975_000, $ledger->balance($buyer->id)['available']);
         $this->assertSame(979_500, $ledger->balance($seller->id)['pending_release']);
         $this->assertSame(Product::STATUS_SOLD, $product->fresh()->status);
+    }
+
+    public function test_pickup_checkout_snapshots_zero_delivery_fee_and_rejects_cod(): void
+    {
+        $buyer = User::create(['username' => 'pickup-buyer', 'email' => 'pickup-buyer@example.test', 'password_hash' => 'unused']);
+        $seller = User::create(['username' => 'pickup-seller', 'email' => 'pickup-seller@example.test', 'password_hash' => 'unused']);
+        $product = Product::create([
+            'seller_id' => $seller->id, 'title' => 'Bàn nhận tại chỗ', 'price' => 500_000,
+            'condition' => 'good', 'status' => Product::STATUS_ACTIVE, 'handover_method' => 'both',
+        ]);
+        $request = Request::create('/api/v1/orders/quote', 'GET', ['product_id' => $product->id, 'handover_method' => 'pickup']);
+        $request->setUserResolver(fn () => $buyer);
+        $quote = app(OrderController::class)->quote($request)->getData(true)['data'];
+
+        $this->assertSame(['delivery', 'pickup'], $quote['allowed_handover_methods']);
+        $this->assertSame(0, $quote['shipping_fee']);
+        $address = ['recipient_name' => 'Buyer', 'phone' => '0900000000', 'address' => ''];
+        $pricing = [
+            'handover_method' => 'pickup',
+            'shipping_fee' => $quote['shipping_fee'],
+            'cod_deposit_percent' => $quote['cod_deposit_percent'],
+        ];
+        $action = app(CreateListedOrderAction::class);
+        try {
+            $action->execute($buyer->id, $product->id, 500_000, 'pickup-rejected-cod', $address, 'cod', null, $pricing);
+            $this->fail('A pickup order must not use COD.');
+        } catch (HttpException $exception) {
+            $this->assertSame(422, $exception->getStatusCode());
+        }
+        $this->assertFalse(Order::where('product_id', $product->id)->exists());
+
+        $order = $action->execute($buyer->id, $product->id, 500_000, 'pickup-valid-order', $address, 'vnpay', null, $pricing);
+
+        $this->assertSame('pickup', $order->handover_method);
+        $this->assertSame(0, $order->shipping_fee);
+        $this->assertSame(500_000, $order->total_amount);
+        $this->assertSame(10_000, $order->platform_fee);
+
+        $this->expectException(ConflictHttpException::class);
+        $action->execute($buyer->id, $product->id, 500_000, 'pickup-valid-order', $address, 'vnpay', null, [
+            ...$pricing, 'handover_method' => 'delivery',
+        ]);
     }
 
     public function test_wallet_checkout_rejects_insufficient_balance_without_creating_order(): void

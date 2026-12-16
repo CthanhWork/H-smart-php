@@ -37,7 +37,9 @@ class CreateListedOrderAction
 
                 $amount = (int) $product->price;
                 $settings ??= app(MarketplaceSettings::class);
-                $shippingFee = max(0, $settings->get('shipping_fee'));
+                $handoverMethod = $product->resolveHandoverMethod($expectedPricing['handover_method'] ?? null);
+                abort_if($handoverMethod === 'pickup' && $paymentMethod === 'cod', 422, 'Nhận trực tiếp cần thanh toán trước qua ví hoặc VNPay.');
+                $shippingFee = $handoverMethod === 'pickup' ? 0 : max(0, $settings->get('shipping_fee'));
                 $rate = min(100, max(0, $settings->get('commission_rate')));
                 $depositPercent = min(30, max(20, $settings->get('cod_deposit_percent')));
                 if ($expectedPricing !== [] && ((int) ($expectedPricing['shipping_fee'] ?? -1) !== $shippingFee
@@ -62,6 +64,7 @@ class CreateListedOrderAction
                     'purchase_type' => 'listed_price',
                     'idempotency_key' => $idempotencyKey,
                     'product_amount' => $amount,
+                    'handover_method' => $handoverMethod,
                     'shipping_fee' => $shippingFee,
                     'fee_base' => $feeBase,
                     'platform_fee' => $fee,
@@ -107,6 +110,7 @@ class CreateListedOrderAction
         abort_unless($existing->buyer_id === $buyerId && $existing->product_id === $productId, 404);
         $samePayload = (int) $existing->product_amount === $expectedPrice
             && $existing->payment_method === $paymentMethod
+            && (! isset($expectedPricing['handover_method']) || $existing->handover_method === $expectedPricing['handover_method'])
             && $this->canonicalize($existing->shipping_address_snapshot ?? []) === $this->canonicalize($address);
         if ($expectedPricing !== []) {
             $samePayload = $samePayload

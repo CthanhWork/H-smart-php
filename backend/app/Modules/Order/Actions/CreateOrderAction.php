@@ -56,7 +56,9 @@ class CreateOrderAction
 
             $productAmount = (int) $offer->offer_price;
             $settings ??= app(MarketplaceSettings::class);
-            $shippingFee = max(0, $settings->get('shipping_fee'));
+            $handoverMethod = $product->resolveHandoverMethod($expectedPricing['handover_method'] ?? null);
+            abort_if($handoverMethod === 'pickup' && $paymentMethod === 'cod', 422, 'Nhận trực tiếp cần thanh toán trước qua ví hoặc VNPay.');
+            $shippingFee = $handoverMethod === 'pickup' ? 0 : max(0, $settings->get('shipping_fee'));
             $commissionRate = min(100, max(0, $settings->get('commission_rate')));
             $depositPercent = min(30, max(20, $settings->get('cod_deposit_percent')));
             if ($expectedPricing !== [] && ((int) ($expectedPricing['shipping_fee'] ?? -1) !== $shippingFee
@@ -80,6 +82,7 @@ class CreateOrderAction
                 'offer_id' => $offer->id,
                 'purchase_type' => 'offer',
                 'product_amount' => $offer->offer_price,
+                'handover_method' => $handoverMethod,
                 'shipping_fee' => $shippingFee,
                 'fee_base' => $feeBase,
                 'platform_fee' => $platformFee,

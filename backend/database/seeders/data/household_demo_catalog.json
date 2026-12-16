@@ -25,7 +25,12 @@
         "floor fan",
         "box fan"
       ],
-      "description": "Làm mát góc sinh hoạt, phòng ngủ hoặc không gian làm việc trong nhà."
+      "description": "Làm mát góc sinh hoạt, phòng ngủ hoặc không gian làm việc trong nhà.",
+      "reviewed_photos": [
+        "do-cu-quat-dien/01-b02e04e69adb.jpg",
+        "do-cu-quat-dien/04-581da7fda508.jpg",
+        "do-cu-quat-dien/05-cf95a87a79a8.jpg"
+      ]
     },
     {
       "slug": "do-cu-noi-com-dien",
@@ -44,7 +49,13 @@
       ],
       "min_price": 180000,
       "max_price": 1250000,
-      "description": "Nấu cơm cho bữa ăn hằng ngày và giữ cơm ấm sau khi nấu."
+      "description": "Nấu cơm cho bữa ăn hằng ngày và giữ cơm ấm sau khi nấu.",
+      "reviewed_photos": [
+        "do-cu-noi-com-dien/01-899bec48ad82.jpg",
+        "do-cu-noi-com-dien/03-e34dc4657711.jpg",
+        "do-cu-noi-com-dien/04-e974b321b3b4.jpg",
+        "do-cu-noi-com-dien/06-04c18ff255ad.jpg"
+      ]
     },
     {
       "slug": "do-cu-tu-lanh",
@@ -70,7 +81,11 @@
         "vintage refrigerator",
         "refrigerator appliance"
       ],
-      "description": "Bảo quản thực phẩm, rau củ và đồ uống trong căn bếp gia đình."
+      "description": "Bảo quản thực phẩm, rau củ và đồ uống trong căn bếp gia đình.",
+      "reviewed_photos": [
+        "do-cu-tu-lanh/02-b9f5f237fba7.jpg",
+        "do-cu-tu-lanh/03-e49f1a6849b1.jpg"
+      ]
     },
     {
       "slug": "do-cu-may-giat",
@@ -90,7 +105,13 @@
       ],
       "min_price": 1200000,
       "max_price": 6200000,
-      "description": "Giặt quần áo và đồ vải sử dụng hằng ngày trong gia đình."
+      "description": "Giặt quần áo và đồ vải sử dụng hằng ngày trong gia đình.",
+      "reviewed_photos": [
+        "do-cu-may-giat/01-bc31f770e05e.jpg",
+        "do-cu-may-giat/03-cc35f80b3c05.jpg",
+        "do-cu-may-giat/06-fd885751fc06.jpg",
+        "do-cu-may-giat/08-5e40a7a28919.jpg"
+      ]
     },
     {
       "slug": "do-cu-may-hut-bui",
@@ -109,7 +130,13 @@
       ],
       "min_price": 250000,
       "max_price": 2200000,
-      "description": "Thu gom bụi và vụn nhỏ trên sàn nhà, thảm và các góc sinh hoạt."
+      "description": "Thu gom bụi và vụn nhỏ trên sàn nhà, thảm và các góc sinh hoạt.",
+      "reviewed_photos": [
+        "do-cu-may-hut-bui/03-88a914ca743c.jpg",
+        "do-cu-may-hut-bui/04-e7f5150ff7f1.jpg",
+        "do-cu-may-hut-bui/05-8816c3b77e80.jpg",
+        "do-cu-may-hut-bui/06-1600d3f7ecde.jpg"
+      ]
     },
     {
       "slug": "do-cu-lo-vi-song",
@@ -132,7 +159,13 @@
         "microwave oven",
         "microwave appliance"
       ],
-      "description": "Hâm nóng thức ăn và rã đông thực phẩm khi chuẩn bị bữa ăn."
+      "description": "Hâm nóng thức ăn và rã đông thực phẩm khi chuẩn bị bữa ăn.",
+      "reviewed_photos": [
+        "do-cu-lo-vi-song/02-cf8641f26b33.jpg",
+        "do-cu-lo-vi-song/04-747875935a98.jpg",
+        "do-cu-lo-vi-song/05-d69b291b96a7.jpg",
+        "do-cu-lo-vi-song/08-42b456926a88.jpg"
+      ]
     },
     {
       "slug": "do-cu-may-xay-sinh-to",
@@ -151,7 +184,13 @@
       ],
       "min_price": 150000,
       "max_price": 1150000,
-      "description": "Xay trái cây, pha sinh tố và chuẩn bị nguyên liệu cho bữa ăn."
+      "description": "Xay trái cây, pha sinh tố và chuẩn bị nguyên liệu cho bữa ăn.",
+      "reviewed_photos": [
+        "do-cu-may-xay-sinh-to/01-d686fc9537c3.jpg",
+        "do-cu-may-xay-sinh-to/03-f8263808e3c0.jpg",
+        "do-cu-may-xay-sinh-to/04-793dd461cdb1.jpg",
+        "do-cu-may-xay-sinh-to/08-ee1b9bb609e0.jpg"
+      ]
     },
     {
       "slug": "do-cu-am-sieu-toc",
@@ -174,7 +213,12 @@
         "electric kettle",
         "tea kettle electric"
       ],
-      "description": "Đun nước phục vụ pha trà, cà phê và nhu cầu sinh hoạt hằng ngày."
+      "description": "Đun nước phục vụ pha trà, cà phê và nhu cầu sinh hoạt hằng ngày.",
+      "reviewed_photos": [
+        "do-cu-am-sieu-toc/01-01a99c1a41fe.jpg",
+        "do-cu-am-sieu-toc/02-f8c0528fd227.jpg",
+        "do-cu-am-sieu-toc/03-5ebd517d34cd.jpg"
+      ]
     },
     {
       "slug": "do-cu-bep-gas-bep-dien",
@@ -201,7 +245,12 @@
         "cooktop",
         "stove burner"
       ],
-      "description": "Chế biến món ăn trong căn bếp gia đình hoặc phòng trọ."
+      "description": "Chế biến món ăn trong căn bếp gia đình hoặc phòng trọ.",
+      "reviewed_photos": [
+        "do-cu-bep-gas-bep-dien/03-655895fd7b0a.jpg",
+        "do-cu-bep-gas-bep-dien/07-f635e676b5bc.jpg",
+        "do-cu-bep-gas-bep-dien/08-600f2b06973c.jpg"
+      ]
     },
     {
       "slug": "do-cu-ban-ghe-an",
@@ -226,7 +275,12 @@
         "dining table",
         "dining chair"
       ],
-      "description": "Bố trí góc ăn uống và không gian dùng bữa trong gia đình."
+      "description": "Bố trí góc ăn uống và không gian dùng bữa trong gia đình.",
+      "reviewed_photos": [
+        "do-cu-ban-ghe-an/01-679645445087.jpg",
+        "do-cu-ban-ghe-an/02-41596529cc6b.jpg",
+        "do-cu-ban-ghe-an/04-905dcb9c9408.jpg"
+      ]
     },
     {
       "slug": "do-cu-ban-hoc",
@@ -246,7 +300,13 @@
       ],
       "min_price": 250000,
       "max_price": 2200000,
-      "description": "Bố trí góc học tập, làm việc tại nhà hoặc đặt máy tính."
+      "description": "Bố trí góc học tập, làm việc tại nhà hoặc đặt máy tính.",
+      "reviewed_photos": [
+        "do-cu-ban-hoc/01-b89b42d4a27d.jpg",
+        "do-cu-ban-hoc/07-d3b6b78e8f6f.jpg",
+        "do-cu-ban-hoc/14-84b1738c00ec.jpg",
+        "do-cu-ban-hoc/16-513b4595d82c.jpg"
+      ]
     },
     {
       "slug": "do-cu-tu-quan-ao",
@@ -266,7 +326,13 @@
       ],
       "min_price": 350000,
       "max_price": 4200000,
-      "description": "Sắp xếp quần áo và vật dụng cá nhân trong phòng ngủ."
+      "description": "Sắp xếp quần áo và vật dụng cá nhân trong phòng ngủ.",
+      "reviewed_photos": [
+        "do-cu-tu-quan-ao/02-fe037fd8c5a4.jpg",
+        "do-cu-tu-quan-ao/10-b0c58f31b1d5.jpg",
+        "do-cu-tu-quan-ao/17-b5b0106480f2.jpg",
+        "do-cu-tu-quan-ao/20-68f5d8b6ddcf.jpg"
+      ]
     },
     {
       "slug": "do-cu-giuong-nem",
@@ -291,7 +357,12 @@
         "mattress",
         "bedstead"
       ],
-      "description": "Bố trí chỗ nghỉ ngơi cho phòng ngủ hoặc phòng trọ."
+      "description": "Bố trí chỗ nghỉ ngơi cho phòng ngủ hoặc phòng trọ.",
+      "reviewed_photos": [
+        "do-cu-giuong-nem/01-0e7f787d4f46.jpg",
+        "do-cu-giuong-nem/02-470a36e24bfe.jpg",
+        "do-cu-giuong-nem/07-444270106c3e.jpg"
+      ]
     },
     {
       "slug": "do-cu-den-ban",
@@ -317,7 +388,13 @@
         "floor lamp",
         "lamp furniture"
       ],
-      "description": "Bổ sung ánh sáng cho góc học tập, làm việc hoặc nghỉ ngơi."
+      "description": "Bổ sung ánh sáng cho góc học tập, làm việc hoặc nghỉ ngơi.",
+      "reviewed_photos": [
+        "do-cu-den-ban/01-b02316bb2e46.jpg",
+        "do-cu-den-ban/06-4f9be5fb3572.jpg",
+        "do-cu-den-ban/07-4c472f3814fd.jpg",
+        "do-cu-den-ban/08-674b73623a1a.jpg"
+      ]
     },
     {
       "slug": "do-cu-noi-chao",
@@ -344,7 +421,12 @@
         "cooking pot",
         "saucepan"
       ],
-      "description": "Chuẩn bị các món ăn hằng ngày cho căn bếp gia đình."
+      "description": "Chuẩn bị các món ăn hằng ngày cho căn bếp gia đình.",
+      "reviewed_photos": [
+        "do-cu-noi-chao/01-4d100ca2e089.jpg",
+        "do-cu-noi-chao/03-0831cf7e88d6.jpg",
+        "do-cu-noi-chao/05-6942a684e839.jpg"
+      ]
     },
     {
       "slug": "do-cu-may-loc-nuoc",
@@ -372,7 +454,13 @@
         "water purifier dispenser",
         "water filtration system"
       ],
-      "description": "Phục vụ nhu cầu xử lý nước sinh hoạt trong gia đình; cần kiểm tra hệ lõi và chất lượng nước trước khi sử dụng."
+      "description": "Phục vụ nhu cầu xử lý nước sinh hoạt trong gia đình; cần kiểm tra hệ lõi và chất lượng nước trước khi sử dụng.",
+      "reviewed_photos": [
+        "do-cu-may-loc-nuoc/01-380fa8455ede.jpg",
+        "do-cu-may-loc-nuoc/02-95432d986aff.jpg",
+        "do-cu-may-loc-nuoc/07-12d16feff3ce.jpg",
+        "do-cu-may-loc-nuoc/08-48df968e24bc.jpg"
+      ]
     },
     {
       "slug": "do-cu-may-nuoc-nong",
@@ -403,7 +491,11 @@
         "storage water heater",
         "hot water cylinder"
       ],
-      "description": "Cung cấp nước nóng cho nhu cầu sinh hoạt; cần kỹ thuật viên kiểm tra điện và lắp đặt trước khi sử dụng."
+      "description": "Cung cấp nước nóng cho nhu cầu sinh hoạt; cần kỹ thuật viên kiểm tra điện và lắp đặt trước khi sử dụng.",
+      "reviewed_photos": [
+        "do-cu-may-nuoc-nong/02-cac79a5ddadc.jpg",
+        "do-cu-may-nuoc-nong/05-6cb2ea89b5c6.jpg"
+      ]
     },
     {
       "slug": "do-cu-may-dieu-hoa",
@@ -428,7 +520,13 @@
         "air conditioning unit",
         "window air conditioner"
       ],
-      "description": "Điều chỉnh nhiệt độ không gian sinh hoạt; cần khảo sát vị trí lắp và kiểm tra hệ thống trước khi vận hành."
+      "description": "Điều chỉnh nhiệt độ không gian sinh hoạt; cần khảo sát vị trí lắp và kiểm tra hệ thống trước khi vận hành.",
+      "reviewed_photos": [
+        "do-cu-may-dieu-hoa/06-ff4b04cd0b42.jpg",
+        "do-cu-may-dieu-hoa/09-122dc3f1dcf8.jpg",
+        "do-cu-may-dieu-hoa/14-023d1ab116dc.jpg",
+        "do-cu-may-dieu-hoa/15-cce336bbe897.jpg"
+      ]
     },
     {
       "slug": "do-cu-ke-giay",
@@ -452,7 +550,14 @@
         "shoe rack",
         "shoe cabinet"
       ],
-      "description": "Sắp xếp giày dép và giữ khu vực cửa ra vào gọn gàng."
+      "description": "Sắp xếp giày dép và giữ khu vực cửa ra vào gọn gàng.",
+      "reviewed_photos": [
+        "do-cu-ke-giay/07-c1fb6be00541.jpg",
+        "do-cu-ke-giay/11-85802ade9368.jpg",
+        "do-cu-ke-giay/16-3d7685be7252.jpg",
+        "do-cu-ke-giay/18-6aba92482aca.jpg",
+        "do-cu-ke-giay/19-b24b5baa7291.jpg"
+      ]
     },
     {
       "slug": "do-cu-may-may",
@@ -475,7 +580,15 @@
         "sewing machine",
         "household sewing machine"
       ],
-      "description": "May vá, chỉnh sửa quần áo và thực hiện các công việc thủ công tại nhà."
+      "description": "May vá, chỉnh sửa quần áo và thực hiện các công việc thủ công tại nhà.",
+      "reviewed_photos": [
+        "do-cu-may-may/01-11e2e12f27ae.jpg",
+        "do-cu-may-may/02-f81bea198d7a.jpg",
+        "do-cu-may-may/03-3a2f244d601d.jpg",
+        "do-cu-may-may/10-244c6e78d084.jpg",
+        "do-cu-may-may/18-bc6746ac6b2c.jpg",
+        "do-cu-may-may/19-85e881a02eaf.jpg"
+      ]
     }
   ],
   "listing_notice": "Sản phẩm trong bộ dữ liệu mô phỏng của website; ảnh minh họa từ kho ảnh mở, không phải lời chào bán hàng có sẵn."

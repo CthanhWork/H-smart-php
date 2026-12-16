@@ -4,6 +4,7 @@ import {
   Bell,
   Menu,
   Search,
+  ShoppingCart,
   Store,
   UserRound,
   X,
@@ -39,7 +40,6 @@ const memberLinks = [
   { label: 'Mua sắm', href: '/products' },
   { label: 'Tin nhắn', href: '/me/messages' },
   { label: 'Đăng bán', href: '/sell' },
-  { label: 'Doanh thu', href: '/me/revenue' },
 ]
 const accountLinks = [
   { label: 'Giỏ hàng', href: '/me/cart' },
@@ -135,32 +135,21 @@ const Navbar = ({ user, navigate, onLogout, onAuth, currentPath, accessToken }: 
 
   return (
     <nav className="sticky top-0 z-30 border-b border-black/10 bg-white shadow-[0_3px_16px_rgba(25,25,25,0.05)]">
-      <div className="bg-[#e65332] text-white">
-        <div className="mx-auto flex h-8 max-w-frame items-center justify-between px-4 text-[11px] sm:text-xs xl:px-0">
-          <p className="hidden sm:block">Nền tảng giao dịch đồ gia dụng cũ H-Smart</p>
-
-          <div className="flex items-center gap-2 sm:gap-3">
-            {user && <span className="max-w-[150px] truncate">Xin chào, {user.full_name || user.email}</span>}
-            <span className="hidden text-white/50 sm:inline">|</span>
-            <a href="/" onClick={(event) => followLink(event, '/')} className="hidden hover:text-white/80 sm:inline">Trang chủ</a>
-          </div>
-        </div>
-      </div>
-
-      <div className={cn('mx-auto grid max-w-frame grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 sm:gap-5 sm:py-4 xl:px-0', isProductListing && 'grid-cols-[auto_auto] justify-between')}>
+      <div className={cn('mx-auto grid max-w-frame grid-cols-[minmax(0,1fr)_auto] items-center sm:grid-cols-[auto_minmax(0,1fr)_auto] gap-3 px-4 py-3 sm:gap-5 sm:py-4 xl:px-0', isProductListing && 'sm:grid-cols-[minmax(0,1fr)_auto]')}>
         <a href="/" onClick={(event) => followLink(event, '/')} className="flex shrink-0 items-center gap-2 text-[#242424]" aria-label="H-Smart, về trang chủ">
           <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#e65332] text-white"><Store size={22} strokeWidth={2.1} /></span>
           <span className="font-integralCF text-lg tracking-tight sm:text-2xl">H-SMART</span>
         </a>
 
-        {!isProductListing && <form onSubmit={search} role="search" className="flex h-11 min-w-0 items-center rounded-xl border border-black/10 bg-[#f6f7f8] px-3 transition focus-within:border-[#e65332]/60 focus-within:bg-white focus-within:ring-4 focus-within:ring-[#e65332]/10 sm:h-12 sm:px-4">
+        {!isProductListing && <form onSubmit={search} role="search" className="col-span-2 row-start-2 flex h-11 min-w-0 items-center rounded-xl sm:col-span-1 sm:row-start-auto border border-black/10 bg-[#f6f7f8] px-3 transition focus-within:border-[#e65332]/60 focus-within:bg-white focus-within:ring-4 focus-within:ring-[#e65332]/10 sm:h-12 sm:px-4">
           <Search className="mr-2 shrink-0 text-black/40" size={19} />
           <input value={query} onChange={(event) => setSearchInput({ route: searchRoute, value: event.target.value })} maxLength={200} placeholder="Tìm sản phẩm…" aria-label="Tìm sản phẩm" className="w-full min-w-0 bg-transparent text-sm outline-none placeholder:text-black/40" />
           <button type="submit" aria-label="Tìm kiếm" className="ml-2 flex h-8 w-9 shrink-0 items-center justify-center rounded-lg bg-[#e65332] text-white transition hover:bg-[#cc4528] sm:w-11"><Search size={17} /></button>
         </form>}
 
-        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+        <div className="col-start-2 row-start-1 flex shrink-0 items-center justify-self-end gap-1 sm:col-start-auto sm:row-start-auto sm:gap-2">
           {user ? <>
+            <a href="/me/cart" onClick={(event) => followLink(event, '/me/cart')} aria-label="Giỏ hàng" aria-current={currentPath === '/me/cart' ? 'page' : undefined} className="grid h-10 w-10 place-items-center rounded-xl text-[#343434] hover:bg-[#fff0eb] hover:text-[#d94b2b]"><ShoppingCart size={21} /></a>
             <a href="/me/notifications" onClick={(event) => followLink(event, '/me/notifications')} aria-label={`Thông báo${unreadCount ? `, ${unreadCount} chưa đọc` : ''}`} aria-current={currentPath === '/me/notifications' ? 'page' : undefined} title="Thông báo" className={cn('relative flex h-10 w-10 items-center justify-center rounded-xl text-[#343434] transition hover:bg-[#fff0eb] hover:text-[#d94b2b]', currentPath === '/me/notifications' && 'bg-[#fff0eb] text-[#d94b2b]')}><Bell size={21} />{unreadCount > 0 && <><span className="notification-ping absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-[#e65332]" aria-hidden="true" /><span className="absolute -right-1 -top-1 min-w-[18px] rounded-full bg-[#d93025] px-1 text-center text-[10px] font-bold leading-[18px] text-white" aria-hidden="true">{unreadCount > 99 ? '99+' : unreadCount}</span></>}</a>
             <div className="relative hidden sm:block">
               <button type="button" onClick={() => setAccountOpen((open) => !open)} aria-expanded={accountOpen} className={cn('flex h-10 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-[#343434] transition hover:bg-[#fff0eb]', accountOpen && 'bg-[#fff0eb]')}><UserRound size={18} /><span className="max-w-28 truncate">Tài khoản</span></button>
